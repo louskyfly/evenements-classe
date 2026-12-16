@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🎨 Dessine, c'est gagné — Classe 209</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#10131f;color:#fff;min-height:100vh}
+header{padding:18px 16px 6px;text-align:center}
+h1{margin:0;font-size:clamp(28px,5vw,52px)}
+.sub{color:#c9d1ff;margin:6px 0 0;font-size:clamp(15px,2.4vw,20px)}
+main{max-width:1200px;margin:auto;padding:14px}
+.card{background:#1b2033;border:1px solid #343c5e;border-radius:24px;padding:22px;text-align:center;box-shadow:0 14px 40px #0006}
+.btn,button{display:inline-block;margin:8px 4px 0;padding:14px 22px;border-radius:999px;border:0;background:#ffbe3d;color:#161616;font-weight:800;font-size:18px;text-decoration:none;cursor:pointer}
+button.alt{background:#2a3150;color:#fff}button.blue{background:#4f7bff;color:#fff}button.rose{background:#ff5d8f;color:#fff}
+button:disabled{opacity:.45;cursor:default}
+input{font-size:22px;padding:12px 16px;border-radius:14px;border:2px solid #343c5e;background:#0d1020;color:#fff;text-align:center;text-transform:uppercase;letter-spacing:3px;width:200px}
+.etat{font-size:17px;color:#9fb0ff;margin:10px 0}
+.etat b{color:#7dff9a}
+#zoneDessin{position:relative;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 14px 40px #0008}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+.barre{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:12px 0}
+.pastille{width:44px;height:44px;border-radius:50%;border:3px solid #fff3;padding:0;margin:0}
+.pastille.actif{border-color:#fff;transform:scale(1.15)}
+.mot{font-size:clamp(26px,6vw,44px);font-weight:900;color:#ffbe3d;background:#241f16;border:2px dashed #ffbe3d;border-radius:18px;padding:14px;margin:12px 0}
+.mot small{display:block;font-size:15px;color:#ffd98a;font-weight:600}
+.chrono{font-size:clamp(44px,9vw,84px);font-weight:900;line-height:1}
+.chrono.urgent{color:#ff5d8f}
+.grilleEcran{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+@media(max-width:820px){.grilleEcran{grid-template-columns:1fr}}
+#qr{background:#fff;border-radius:16px;padding:10px;display:inline-block}
+#qr img,#qr canvas{display:block}
+.code{font-size:34px;font-weight:900;letter-spacing:6px;color:#ffbe3d}
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.score{background:#141830;border:1px solid #343c5e;border-radius:16px;padding:12px}
+.score input{width:100%;font-size:17px;letter-spacing:0;text-transform:none;padding:8px}
+.score .pts{font-size:40px;font-weight:900}
+.reveal{font-size:clamp(30px,6vw,56px);font-weight:900;color:#7dff9a;min-height:1.2em}
+.cache{display:none!important}
+footer{text-align:center;color:#8d96b8;padding:18px}
+</style></head><body>
+<header><h1>🎨 Dessine, c'est gagné</h1><p class="sub">Un dessinateur sur iPad, toute la classe devine sur l'écran de la salle !</p></header>
+<main>
+
+<!-- Choix du rôle -->
+<section id="vueChoix" class="card cache">
+  <h2>Tu es qui ?</h2>
+  <p><a class="btn" href="?vue=ecran">📺 Je projette sur l'écran de la salle</a></p>
+  <p style="color:#c9d1ff">Dessinateur : scanne le QR code affiché sur l'écran de la salle,<br>ou tape le code de la partie :</p>
+  <input id="codeSaisi" maxlength="6" placeholder="CODE" autocomplete="off">
+  <br><button class="blue" onclick="rejoindre()">✏️ Je dessine</button>
+</section>
+
+<!-- Vue écran de la salle -->
+<section id="vueEcran" class="cache">
+  <div class="grilleEcran">
+    <div>
+      <div id="zoneDessin"><canvas id="toileEcran" width="1000" height="700"></canvas></div>
+      <div class="reveal" id="motRevele"></div>
+      <div class="barre">
+        <button onclick="cmd('start')">▶️ Nouveau mot + chrono 60 s</button>
+        <button class="alt" onclick="cmd('reveal')">👀 Révéler le mot</button>
+        <button class="alt" onclick="effacerEcran(true)">🧽 Effacer</button>
+      </div>
+      <div class="scores">
+        <div class="score"><input id="nomA" value="Équipe A"><div class="pts" id="ptsA">0</div><button class="blue" onclick="point('A',1)">+1 point</button><button class="alt" onclick="point('A',-1)">−1</button></div>
+        <div class="score"><input id="nomB" value="Équipe B"><div class="pts" id="ptsB">0</div><button class="rose" onclick="point('B',1)">+1 point</button><button class="alt" onclick="point('B',-1)">−1</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="chrono" id="chronoEcran">60</div>
+      <p class="etat" id="etatEcran">Connexion…</p>
+      <p><b>✏️ Dessinateur :</b><br>scanne ce QR code avec ton iPad</p>
+      <div id="qr"></div>
+      <div class="code" id="codeEcran"></div>
+      <p style="color:#c9d1ff;font-size:15px">Un seul dessinateur à la fois.<br>Quand il a fini, il appuie sur<br>« Passer la main » et le suivant scanne.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Vue dessinateur -->
+<section id="vueDessin" class="cache">
+  <p class="etat" id="etatDessin" style="text-align:center">Connexion…</p>
+  <div id="attente" class="card cache">
+    <h2>⏳ Il y a déjà un dessinateur</h2>
+    <p>Attends qu'il passe la main, cette page se débloquera toute seule.</p>
+  </div>
+  <div id="atelier">
+    <div class="mot"><small>🤫 Mot secret — ne le montre pas à la classe !</small><span id="motSecret">Appuie sur « Nouveau mot »</span></div>
+    <div class="barre">
+      <span class="chrono" id="chronoDessin" style="font-size:44px">60</span>
+      <button onclick="nouveauMot()">🎲 Nouveau mot</button>
+      <button class="alt" onclick="reveler()">👀 Révéler</button>
+      <button class="rose" onclick="passerMain()">🤝 Passer la main</button>
+    </div>
+    <div id="zoneDessin2" style="background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 14px 40px #0008">
+      <canvas id="toileDessin" width="1000" height="700"></canvas>
+    </div>
+    <div class="barre" id="palette"></div>
+    <div class="barre">
+      <button class="alt" onclick="taille(6,this)">Trait fin</button>
+      <button class="alt" onclick="taille(12,this)">Trait moyen</button>
+      <button class="alt" onclick="taille(22,this)">Trait épais</button>
+      <button class="alt" onclick="gomme(this)">🧽 Gomme</button>
+      <button class="alt" onclick="effacerDessin()">🗑️ Tout effacer</button>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer>Classe 209 — goûter du 17 décembre 🎉</footer>
+<script src="vendor/mqtt.min.js"></script>
+<script src="vendor/qrcode.min.js"></script>
+<script>
+const MOTS=["un kangourou","une pizza","un pingouin","un vélo","une guitare","un château","un robot","une banane","un avion","un chat","un arbre de Noël","une glace","un poisson","un parapluie","une fusée","un éléphant","un hamburger","une guitare électrique","un soleil","un bonhomme de neige","une voiture","un croissant","un dinosaure","une licorne","un ballon de foot","une maison","un crabe","un casque audio","une montagne","un panda","un train","une étoile","un gâteau d'anniversaire","un serpent","une clé","un champignon","un bateau","une couronne","un lapin","une pomme","un téléphone","un dragon","une fleur","un mouton","un skateboard","une tortue","un arc-en-ciel","un fromage","une chouette","un tracteur","une bougie","un requin","une tente","un violon","une citrouille","un hélicoptère","une valise","un renard","une cloche","un igloo","faire du ski","danser","nager","un DJ","un magicien","jouer au foot","un astronaute","manger des spaghettis","un chef cuisinier","faire du surf","un pompier","se brosser les dents","un facteur","jouer de la batterie","un pirate","faire du vélo","un jardinier","prendre une photo","un clown","dormir","un cowboy","faire de la trottinette"];
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+const params=new URLSearchParams(location.search);
+let vue=params.get("vue")||"";
+let salle=(params.get("salle")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+const moi=Math.random().toString(36).slice(2,10);
+let client=null,topic="",topicClaim="",brokerIdx=0,connecte=false;
+let chronoFin=0,chronoTimer=null,motActuel="",dernierMot=-1;
+
+function $(id){return document.getElementById(id)}
+function rejoindre(){const c=$("codeSaisi").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length<4){alert("Tape le code affiché sur l'écran de la salle.");return}location.search="?vue=dessin&salle="+c}
+function codeAleatoire(){const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+
+if(vue==="ecran"){
+  if(!salle){salle=codeAleatoire();history.replaceState(null,"","?vue=ecran&salle="+salle)}
+  $("vueEcran").classList.remove("cache");
+  $("codeEcran").textContent=salle;
+  const lien=location.origin+location.pathname+"?vue=dessin&salle="+salle;
+  new QRCode($("qr"),{text:lien,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
+}else if(vue==="dessin"&&salle){
+  $("vueDessin").classList.remove("cache");
+}else{
+  $("vueChoix").classList.remove("cache");
+}
+
+function connecter(){
+  topic="evenements209/dessine/"+salle;
+  topicClaim=topic+"/claim";
+  client=mqtt.connect(BROKERS[brokerIdx],{clientId:"dessine209-"+moi,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
+  client.on("connect",()=>{
+    connecte=true;
+    client.subscribe([topic,topicClaim],{qos:0});
+    majEtat();
+    if(vue==="dessin")demanderMain();
+  });
+  client.on("reconnect",()=>{connecte=false;majEtat()});
+  client.on("offline",()=>{connecte=false;majEtat()});
+  client.on("error",()=>{ if(!connecte){brokerIdx=(brokerIdx+1)%BROKERS.length; try{client.end(true)}catch(e){} setTimeout(connecter,800);} });
+  client.on("message",(t,payload)=>{
+    if(t===topicClaim){gererClaim(payload.toString());return}
+    let m;try{m=JSON.parse(payload.toString())}catch(e){return}
+    if(!m||m.de===moi)return;
+    recevoir(m);
+  });
+}
+function envoyer(m){m.de=moi;if(client&&connecte)client.publish(topic,JSON.stringify(m),{qos:0})}
+function majEtat(){
+  const txt=connecte?"<b>● En direct</b> — partie "+salle:"🔄 Connexion au direct…";
+  if($("etatEcran"))$("etatEcran").innerHTML=txt+(dessinateurPresent?"<br>✏️ Un dessinateur est connecté":"<br>⏳ En attente du dessinateur…");
+  if($("etatDessin"))$("etatDessin").innerHTML=txt;
+}
+
+/* ---------- Chrono partagé ---------- */
+function lancerChrono(fin){
+  chronoFin=fin;clearInterval(chronoTimer);
+  const tick=()=>{
+    const reste=Math.max(0,Math.ceil((chronoFin-Date.now())/1000));
+    ["chronoEcran","chronoDessin"].forEach(id=>{const el=$(id);if(el){el.textContent=reste;el.classList.toggle("urgent",reste<=10&&reste>0)}});
+    if(reste<=0){clearInterval(chronoTimer);["chronoEcran","chronoDessin"].forEach(id=>{const el=$(id);if(el)el.textContent="⏰"})}
+  };
+  tick();chronoTimer=setInterval(tick,250);
+}
+
+/* ---------- Vue écran ---------- */
+let dessinateurPresent=false,dernierClaim=0;
+const ctxE=$("toileEcran")?$("toileEcran").getContext("2d"):null;
+function trait(ctx,pts,couleur,largeur){
+  if(!pts||pts.length<1)return;
+  ctx.strokeStyle=couleur;ctx.lineWidth=largeur;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+  if(pts.length===1)ctx.lineTo(pts[0][0]+0.1,pts[0][1]+0.1);
+  for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+  ctx.stroke();
+}
+function effacerEcran(publier){if(ctxE)ctxE.clearRect(0,0,1000,700);$("motRevele").textContent="";if(publier)envoyer({t:"clear"})}
+function cmd(c){
+  if(c==="start"){effacerEcran(false);const fin=Date.now()+60000;lancerChrono(fin);envoyer({t:"start",fin:fin})}
+  if(c==="reveal")envoyer({t:"cmd-reveal"});
+}
+const scores={A:0,B:0};
+function point(e,d){scores[e]=Math.max(0,scores[e]+d);$("pts"+e).textContent=scores[e]}
+
+/* ---------- Vue dessinateur ---------- */
+let jAiLaMain=false,claimVu=null,heartbeat=null;
+function demanderMain(){
+  // On écoute d'abord le claim retained, puis on prend la main si elle est libre
+  setTimeout(()=>{if(!jAiLaMain&&(!claimVu||Date.now()-claimVu.quand>15000))prendreMain()},900);
+}
+function prendreMain(){
+  jAiLaMain=true;$("attente").classList.add("cache");$("atelier").classList.remove("cache");
+  const pub=()=>{if(client&&connecte)client.publish(topicClaim,JSON.stringify({de:moi,quand:Date.now()}),{qos:0,retain:true})};
+  pub();clearInterval(heartbeat);heartbeat=setInterval(pub,5000);
+  if(!motActuel)nouveauMot(false);
+}
+function passerMain(){
+  jAiLaMain=false;clearInterval(heartbeat);
+  if(client&&connecte)client.publish(topicClaim,"",{qos:0,retain:true});
+  envoyer({t:"bye"});
+  $("atelier").classList.add("cache");$("attente").classList.remove("cache");
+  $("attente").querySelector("h2").textContent="🤝 Main passée !";
+  $("attente").querySelector("p").textContent="Le prochain dessinateur peut scanner le QR code sur l'écran de la salle. Si c'est encore ton tour, recharge cette page.";
+}
+function gererClaim(txt){
+  if(vue==="ecran"){
+    dessinateurPresent=!!txt;dernierClaim=Date.now();majEtat();return;
+  }
+  if(!txt){claimVu=null;if(!jAiLaMain)demanderMain();return}
+  let c;try{c=JSON.parse(txt)}catch(e){return}
+  claimVu=c;
+  if(c.de!==moi&&Date.now()-c.quand<15000&&!jAiLaMain){
+    $("attente").classList.remove("cache");$("atelier").classList.add("cache");
+    setTimeout(()=>{if(!jAiLaMain&&claimVu&&Date.now()-claimVu.quand>15000)prendreMain()},16000);
+  }
+}
+function nouveauMot(publier=true){
+  let i;do{i=Math.floor(Math.random()*MOTS.length)}while(i===dernierMot);
+  dernierMot=i;motActuel=MOTS[i];
+  $("motSecret").textContent=motActuel;
+  effacerDessin(false);
+  const fin=Date.now()+60000;lancerChrono(fin);
+  if(publier)envoyer({t:"start",fin:fin});
+}
+function reveler(){if(motActuel)envoyer({t:"reveal",mot:motActuel})}
+function effacerDessin(publier=true){
+  const c=$("toileDessin");if(c)c.getContext("2d").clearRect(0,0,1000,700);
+  if(publier)envoyer({t:"clear"});
+}
+
+/* Palette + dessin au doigt */
+const COULEURS=["#161616","#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#ff5d8f","#6d4c41"];
+let couleur=COULEURS[0],largeurTrait=12,gommeActive=false;
+if(vue==="dessin"){
+  const pal=$("palette");
+  COULEURS.forEach((c,i)=>{
+    const b=document.createElement("button");b.className="pastille"+(i===0?" actif":"");b.style.background=c;b.title="Couleur";
+    b.onclick=()=>{couleur=c;gommeActive=false;pal.querySelectorAll(".pastille").forEach(x=>x.classList.remove("actif"));b.classList.add("actif")};
+    pal.appendChild(b);
+  });
+  const toile=$("toileDessin"),ctx=toile.getContext("2d");
+  let enCours=false,points=[],dernierEnvoi=0;
+  function pos(e){const r=toile.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*1000),Math.round((e.clientY-r.top)/r.height*700)]}
+  function flush(){
+    if(points.length){envoyer({t:"stroke",pts:points,c:gommeActive?"#ffffff":couleur,w:gommeActive?36:largeurTrait});points=[points[points.length-1]]}
+    dernierEnvoi=Date.now();
+  }
+  toile.addEventListener("pointerdown",e=>{if(!jAiLaMain)return;e.preventDefault();toile.setPointerCapture(e.pointerId);enCours=true;points=[pos(e)];trait(ctx,points,gommeActive?"#ffffff":couleur,gommeActive?36:largeurTrait);flush()});
+  toile.addEventListener("pointermove",e=>{
+    if(!enCours||!jAiLaMain)return;e.preventDefault();
+    const p=pos(e),avant=points[points.length-1];
+    if(Math.abs(p[0]-avant[0])+Math.abs(p[1]-avant[1])<3)return;
+    points.push(p);trait(ctx,[avant,p],gommeActive?"#ffffff":couleur,gommeActive?36:largeurTrait);
+    if(Date.now()-dernierEnvoi>60||points.length>=25)flush();
+  });
+  const fin=e=>{if(enCours){flush();points=[]}enCours=false};
+  toile.addEventListener("pointerup",fin);toile.addEventListener("pointercancel",fin);
+}
+function taille(w,btn){largeurTrait=w;gommeActive=false}
+function gomme(btn){gommeActive=true}
+
+/* ---------- Réception des messages ---------- */
+function recevoir(m){
+  if(vue==="ecran"){
+    if(m.t==="stroke")trait(ctxE,m.pts,m.c||"#161616",m.w||12);
+    if(m.t==="clear")effacerEcran(false);
+    if(m.t==="start"){effacerEcran(false);lancerChrono(m.fin)}
+    if(m.t==="reveal")$("motRevele").textContent="🎉 C'était : "+m.mot;
+    if(m.t==="bye"){dessinateurPresent=false;majEtat()}
+  }
+  if(vue==="dessin"&&jAiLaMain){
+    if(m.t==="start"){ // l'écran lance un nouveau mot : on tire le mot ici, en secret
+      let i;do{i=Math.floor(Math.random()*MOTS.length)}while(i===dernierMot);
+      dernierMot=i;motActuel=MOTS[i];$("motSecret").textContent=motActuel;
+      effacerDessin(false);lancerChrono(m.fin);
+    }
+    if(m.t==="cmd-reveal")reveler();
+    if(m.t==="clear")effacerDessin(false);
+  }
+}
+
+if(vue==="ecran"||(vue==="dessin"&&salle))connecter();
+setInterval(()=>{if(vue==="ecran"&&dessinateurPresent&&Date.now()-dernierClaim>20000){/* le claim retained reste, on garde l'état */}},5000);
+</script>
+</body></html>
