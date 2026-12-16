@@ -35,6 +35,8 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 .score .pts{font-size:40px;font-weight:900}
 .reveal{font-size:clamp(30px,6vw,56px);font-weight:900;color:#7dff9a;min-height:1.2em}
 .cache{display:none!important}
+.gros{font-size:clamp(22px,5vw,32px);padding:20px 34px}
+#accueilDessin p{font-size:19px;color:#c9d1ff}
 footer{text-align:center;color:#8d96b8;padding:18px}
 </style></head><body>
 <header><h1>🎨 Dessine, c'est gagné</h1><p class="sub">Un dessinateur sur iPad, toute la classe devine sur l'écran de la salle !</p></header>
@@ -59,6 +61,7 @@ footer{text-align:center;color:#8d96b8;padding:18px}
         <button onclick="cmd('start')">▶️ Nouveau mot + chrono 60 s</button>
         <button class="alt" onclick="cmd('reveal')">👀 Révéler le mot</button>
         <button class="alt" onclick="effacerEcran(true)">🧽 Effacer</button>
+        <button class="rose" onclick="debloquer()">🔓 Débloquer le dessinateur</button>
       </div>
       <div class="scores">
         <div class="score"><input id="nomA" value="Équipe A"><div class="pts" id="ptsA">0</div><button class="blue" onclick="point('A',1)">+1 point</button><button class="alt" onclick="point('A',-1)">−1</button></div>
@@ -79,12 +82,18 @@ footer{text-align:center;color:#8d96b8;padding:18px}
 <!-- Vue dessinateur -->
 <section id="vueDessin" class="cache">
   <p class="etat" id="etatDessin" style="text-align:center">Connexion…</p>
+  <div id="accueilDessin" class="card">
+    <h2>✏️ À toi de dessiner !</h2>
+    <p>Appuie sur le bouton : tu recevras ton mot secret,<br>puis tu dessines et la classe voit en direct sur l'écran.</p>
+    <button class="gros" id="btnMot" onclick="avoirMonMot()" disabled>🙋 Avoir mon mot et dessiner</button>
+    <p id="accueilEtat">🔄 Connexion au direct…</p>
+  </div>
   <div id="attente" class="card cache">
     <h2>⏳ Il y a déjà un dessinateur</h2>
-    <p>Attends qu'il passe la main, cette page se débloquera toute seule.</p>
+    <p>Attends qu'il appuie sur « Passer la main », cette page se débloquera toute seule et tu pourras avoir ton mot.</p>
   </div>
-  <div id="atelier">
-    <div class="mot"><small>🤫 Mot secret — ne le montre pas à la classe !</small><span id="motSecret">Appuie sur « Nouveau mot »</span></div>
+  <div id="atelier" class="cache">
+    <div class="mot"><small>🤫 Mot secret — ne le montre pas à la classe !</small><span id="motSecret"></span></div>
     <div class="barre">
       <span class="chrono" id="chronoDessin" style="font-size:44px">60</span>
       <button onclick="nouveauMot()">🎲 Nouveau mot</button>
@@ -116,7 +125,8 @@ const params=new URLSearchParams(location.search);
 let vue=params.get("vue")||"";
 let salle=(params.get("salle")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
 const moi=Math.random().toString(36).slice(2,10);
-let client=null,topic="",topicClaim="",brokerIdx=0,connecte=false;
+let clients=[],topic="",topicClaim="",connecte=false;
+const vus=new Set();
 let chronoFin=0,chronoTimer=null,motActuel="",dernierMot=-1;
 
 function $(id){return document.getElementById(id)}
@@ -138,24 +148,28 @@ if(vue==="ecran"){
 function connecter(){
   topic="evenements209/dessine/"+salle;
   topicClaim=topic+"/claim";
-  client=mqtt.connect(BROKERS[brokerIdx],{clientId:"dessine209-"+moi,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
-  client.on("connect",()=>{
-    connecte=true;
-    client.subscribe([topic,topicClaim],{qos:0});
-    majEtat();
-    if(vue==="dessin")demanderMain();
-  });
-  client.on("reconnect",()=>{connecte=false;majEtat()});
-  client.on("offline",()=>{connecte=false;majEtat()});
-  client.on("error",()=>{ if(!connecte){brokerIdx=(brokerIdx+1)%BROKERS.length; try{client.end(true)}catch(e){} setTimeout(connecter,800);} });
-  client.on("message",(t,payload)=>{
-    if(t===topicClaim){gererClaim(payload.toString());return}
-    let m;try{m=JSON.parse(payload.toString())}catch(e){return}
-    if(!m||m.de===moi)return;
-    recevoir(m);
+  // On se connecte aux 3 relais en même temps : l'écran et l'iPad se retrouvent
+  // toujours, même si un relais tombe. Les doublons sont filtrés par l'id du message.
+  BROKERS.forEach((url,i)=>{
+    const c=mqtt.connect(url,{clientId:"dessine209-"+moi+"-"+i,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
+    c.on("connect",()=>{
+      c.subscribe([topic,topicClaim],{qos:0});
+      if(!connecte){connecte=true;majEtat();if(vue==="dessin")pretDessin();}
+      if(jAiLaMain)publierClaim();
+    });
+    c.on("message",(t,payload)=>{
+      if(t===topicClaim){gererClaim(payload.toString());return}
+      let m;try{m=JSON.parse(payload.toString())}catch(e){return}
+      if(!m||m.de===moi)return;
+      if(m.id){if(vus.has(m.id))return;vus.add(m.id);if(vus.size>5000)vus.clear()}
+      recevoir(m);
+    });
+    clients.push(c);
   });
 }
-function envoyer(m){m.de=moi;if(client&&connecte)client.publish(topic,JSON.stringify(m),{qos:0})}
+function envoyer(m){m.de=moi;m.id=moi+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);const s=JSON.stringify(m);clients.forEach(c=>{if(c.connected)c.publish(topic,s,{qos:0})})}
+function publierClaim(){const s=JSON.stringify({de:moi,quand:Date.now()});clients.forEach(c=>{if(c.connected)c.publish(topicClaim,s,{qos:0,retain:true})})}
+function libererClaim(){clients.forEach(c=>{if(c.connected)c.publish(topicClaim,"",{qos:0,retain:true})})}
 function majEtat(){
   const txt=connecte?"<b>● En direct</b> — partie "+salle:"🔄 Connexion au direct…";
   if($("etatEcran"))$("etatEcran").innerHTML=txt+(dessinateurPresent?"<br>✏️ Un dessinateur est connecté":"<br>⏳ En attente du dessinateur…");
@@ -193,36 +207,56 @@ const scores={A:0,B:0};
 function point(e,d){scores[e]=Math.max(0,scores[e]+d);$("pts"+e).textContent=scores[e]}
 
 /* ---------- Vue dessinateur ---------- */
-let jAiLaMain=false,claimVu=null,heartbeat=null;
-function demanderMain(){
-  // On écoute d'abord le claim retained, puis on prend la main si elle est libre
-  setTimeout(()=>{if(!jAiLaMain&&(!claimVu||Date.now()-claimVu.quand>15000))prendreMain()},900);
+let jAiLaMain=false,claimVu=null,heartbeat=null,veutDessiner=false;
+function pretDessin(){
+  const b=$("btnMot");if(b)b.disabled=false;
+  const e=$("accueilEtat");if(e)e.textContent="✅ Connecté à la partie "+salle+" — à toi !";
+}
+function avoirMonMot(){
+  veutDessiner=true;
+  if(claimVu&&claimVu.de!==moi&&Date.now()-claimVu.quand<10000){afficherAttente();return}
+  prendreMain();
+}
+function afficherAttente(){
+  $("accueilDessin").classList.add("cache");$("atelier").classList.add("cache");$("attente").classList.remove("cache");
 }
 function prendreMain(){
-  jAiLaMain=true;$("attente").classList.add("cache");$("atelier").classList.remove("cache");
-  const pub=()=>{if(client&&connecte)client.publish(topicClaim,JSON.stringify({de:moi,quand:Date.now()}),{qos:0,retain:true})};
-  pub();clearInterval(heartbeat);heartbeat=setInterval(pub,5000);
-  if(!motActuel)nouveauMot(false);
+  jAiLaMain=true;
+  $("accueilDessin").classList.add("cache");$("attente").classList.add("cache");$("atelier").classList.remove("cache");
+  publierClaim();clearInterval(heartbeat);heartbeat=setInterval(publierClaim,3000);
+  nouveauMot();
 }
 function passerMain(){
-  jAiLaMain=false;clearInterval(heartbeat);
-  if(client&&connecte)client.publish(topicClaim,"",{qos:0,retain:true});
+  jAiLaMain=false;veutDessiner=false;clearInterval(heartbeat);
+  libererClaim();
   envoyer({t:"bye"});
   $("atelier").classList.add("cache");$("attente").classList.remove("cache");
   $("attente").querySelector("h2").textContent="🤝 Main passée !";
-  $("attente").querySelector("p").textContent="Le prochain dessinateur peut scanner le QR code sur l'écran de la salle. Si c'est encore ton tour, recharge cette page.";
+  $("attente").querySelector("p").textContent="Le prochain dessinateur peut scanner le QR code sur l'écran de la salle et appuyer sur « Avoir mon mot et dessiner ».";
 }
 function gererClaim(txt){
   if(vue==="ecran"){
-    dessinateurPresent=!!txt;dernierClaim=Date.now();majEtat();return;
+    if(!txt){dessinateurPresent=false;dernierClaim=0}
+    else{try{const c=JSON.parse(txt);dessinateurPresent=true;dernierClaim=c.quand||Date.now()}catch(e){}}
+    majEtat();return;
   }
-  if(!txt){claimVu=null;if(!jAiLaMain)demanderMain();return}
+  if(!txt){claimVu=null;if(veutDessiner&&!jAiLaMain)prendreMain();return}
   let c;try{c=JSON.parse(txt)}catch(e){return}
+  if(c.de===moi)return;
   claimVu=c;
-  if(c.de!==moi&&Date.now()-c.quand<15000&&!jAiLaMain){
-    $("attente").classList.remove("cache");$("atelier").classList.add("cache");
-    setTimeout(()=>{if(!jAiLaMain&&claimVu&&Date.now()-claimVu.quand>15000)prendreMain()},16000);
+  if(!jAiLaMain&&Date.now()-c.quand<10000){
+    if(veutDessiner)afficherAttente();
+    // Si le dessinateur disparaît sans passer la main, on prend la suite tout seul
+    setTimeout(()=>{if(veutDessiner&&!jAiLaMain&&claimVu&&Date.now()-claimVu.quand>10000)prendreMain()},11000);
+  }else if(veutDessiner&&!jAiLaMain){
+    prendreMain();
   }
+}
+function debloquer(){
+  // Côté écran : libère la place si le dessinateur est coincé ou parti
+  libererClaim();
+  envoyer({t:"force-release"});
+  dessinateurPresent=false;dernierClaim=0;majEtat();
 }
 function nouveauMot(publier=true){
   let i;do{i=Math.floor(Math.random()*MOTS.length)}while(i===dernierMot);
@@ -255,7 +289,7 @@ if(vue==="dessin"){
     if(points.length){envoyer({t:"stroke",pts:points,c:gommeActive?"#ffffff":couleur,w:gommeActive?36:largeurTrait});points=[points[points.length-1]]}
     dernierEnvoi=Date.now();
   }
-  toile.addEventListener("pointerdown",e=>{if(!jAiLaMain)return;e.preventDefault();toile.setPointerCapture(e.pointerId);enCours=true;points=[pos(e)];trait(ctx,points,gommeActive?"#ffffff":couleur,gommeActive?36:largeurTrait);flush()});
+  toile.addEventListener("pointerdown",e=>{if(!jAiLaMain)return;e.preventDefault();try{toile.setPointerCapture(e.pointerId)}catch(err){}enCours=true;points=[pos(e)];trait(ctx,points,gommeActive?"#ffffff":couleur,gommeActive?36:largeurTrait);flush()});
   toile.addEventListener("pointermove",e=>{
     if(!enCours||!jAiLaMain)return;e.preventDefault();
     const p=pos(e),avant=points[points.length-1];
@@ -278,6 +312,7 @@ function recevoir(m){
     if(m.t==="reveal")$("motRevele").textContent="🎉 C'était : "+m.mot;
     if(m.t==="bye"){dessinateurPresent=false;majEtat()}
   }
+  if(vue==="dessin"&&m.t==="force-release"&&jAiLaMain){passerMain();return}
   if(vue==="dessin"&&jAiLaMain){
     if(m.t==="start"){ // l'écran lance un nouveau mot : on tire le mot ici, en secret
       let i;do{i=Math.floor(Math.random()*MOTS.length)}while(i===dernierMot);
@@ -290,6 +325,6 @@ function recevoir(m){
 }
 
 if(vue==="ecran"||(vue==="dessin"&&salle))connecter();
-setInterval(()=>{if(vue==="ecran"&&dessinateurPresent&&Date.now()-dernierClaim>20000){/* le claim retained reste, on garde l'état */}},5000);
+setInterval(()=>{if(vue==="ecran"&&dessinateurPresent&&dernierClaim&&Date.now()-dernierClaim>15000){libererClaim();dessinateurPresent=false;dernierClaim=0;majEtat()}},3000);
 </script>
 </body></html>
