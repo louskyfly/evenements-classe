@@ -39,6 +39,10 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 .gros{font-size:clamp(22px,5vw,32px);padding:20px 34px}
 #accueilDessin p{font-size:19px;color:#c9d1ff}
 footer{text-align:center;color:#8d96b8;padding:18px}
+select{font-size:17px;padding:12px;border-radius:14px;border:2px solid #343c5e;background:#0d1020;color:#fff;width:100%;margin-top:8px}
+#motLibre{width:100%;font-size:18px;letter-spacing:0;text-transform:none}
+.panneauLou{margin-top:18px;border-top:1px solid #343c5e;padding-top:14px;text-align:left}
+.panneauLou p{margin:6px 0}
 </style></head><body>
 <header><h1>🎨 Dessine, c'est gagné</h1><p class="sub">Un dessinateur sur iPad, toute la classe devine sur l'écran de la salle !</p></header>
 <main>
@@ -80,6 +84,15 @@ footer{text-align:center;color:#8d96b8;padding:18px}
       </div>
       <p id="qrCacheMsg" class="cache" style="color:#c9d1ff;font-size:16px">🙈 QR code caché<br>pendant qu'on dessine.</p>
       <button class="blue" id="btnQr" onclick="basculerQr()">🙈 Cacher le QR code</button>
+      <div class="panneauLou">
+        <p><b>🤫 Lou : choisir le prochain mot</b></p>
+        <p style="color:#c9d1ff;font-size:15px">Le mot reste masqué : la classe ne le voit pas au tableau. Le dessinateur le recevra en secret. Sans choix, mot au hasard.</p>
+        <input id="motLibre" type="password" maxlength="60" placeholder="Tape ton mot (masqué)" autocomplete="off">
+        <button onclick="choisirMotLibre()">✅ Valider ce mot</button>
+        <select id="motListe" onchange="choisirMotListe()"><option value="">Ou choisir dans la liste du jeu…</option></select>
+        <p id="motChoisiEtat" style="color:#9fb0ff;font-size:15px">🎲 Aucun mot choisi : ce sera au hasard.</p>
+        <button class="alt cache" id="btnAnnulerMot" onclick="annulerMotChoisi()">↩️ Annuler le choix</button>
+      </div>
     </div>
   </div>
 </section>
@@ -223,14 +236,59 @@ function trait(ctx,pts,couleur,largeur){
 }
 function effacerEcran(publier){if(ctxE)ctxE.clearRect(0,0,1000,700);$("motRevele").textContent="";if(publier)envoyer({t:"clear"})}
 function cmd(c){
-  if(c==="start"){effacerEcran(false);const fin=Date.now()+60000;lancerChrono(fin);envoyer({t:"start",fin:fin})}
+  if(c==="start"){
+    effacerEcran(false);
+    if(envoyerMotEnAttente())return; // le dessinateur reçoit le mot choisi et relance le chrono
+    const fin=Date.now()+60000;lancerChrono(fin);envoyer({t:"start",fin:fin});
+  }
   if(c==="reveal")envoyer({t:"cmd-reveal"});
+}
+/* Mot choisi par lou pour la prochaine manche : jamais affiché sur l'écran projeté,
+   envoyé en secret au dessinateur quand il prend la main (ou au lancement d'une
+   nouvelle manche avec le bouton « Nouveau mot »). Consommé après envoi. */
+let motEnAttente="";
+function majMotChoisiEtat(txt){
+  const e=$("motChoisiEtat");if(e)e.textContent=txt;
+  const b=$("btnAnnulerMot");if(b)b.classList.toggle("cache",!motEnAttente);
+}
+function definirMotEnAttente(mot){
+  motEnAttente=(mot||"").trim().slice(0,60);
+  if(!motEnAttente)return;
+  majMotChoisiEtat(dessinateurPresent
+    ?"✅ Mot secret prêt pour la prochaine manche (caché à la classe). Appuie sur « Nouveau mot + chrono » pour le lancer, ou il partira au prochain dessinateur."
+    :"✅ Mot secret prêt : le prochain dessinateur le recevra (caché à la classe).");
+}
+function choisirMotLibre(){
+  const champ=$("motLibre"),mot=champ.value.trim();
+  if(mot.length<2){alert("Tape un mot d'au moins 2 lettres.");return}
+  definirMotEnAttente(mot);champ.value="";champ.blur();
+}
+function choisirMotListe(){
+  const liste=$("motListe");
+  if(liste.value)definirMotEnAttente(liste.value);
+  liste.value="";liste.blur(); // on referme sans laisser le mot affiché
+}
+function annulerMotChoisi(){
+  motEnAttente="";
+  majMotChoisiEtat("🎲 Aucun mot choisi : ce sera au hasard.");
+}
+function envoyerMotEnAttente(){
+  if(!motEnAttente||!dessinateurPresent)return false;
+  envoyer({t:"mot-choisi",mot:motEnAttente});
+  motEnAttente="";
+  majMotChoisiEtat("✅ Mot secret envoyé au dessinateur. La prochaine manche repartira au hasard, sauf nouveau choix.");
+  return true;
+}
+if(vue==="ecran"){
+  const liste=$("motListe");
+  MOTS.forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m;liste.appendChild(o)});
+  $("motLibre").addEventListener("keydown",e=>{if(e.key==="Enter")choisirMotLibre()});
 }
 const scores={A:0,B:0};
 function point(e,d){scores[e]=Math.max(0,scores[e]+d);$("pts"+e).textContent=scores[e]}
 
 /* ---------- Vue dessinateur ---------- */
-let jAiLaMain=false,claimVu=null,heartbeat=null,veutDessiner=false;
+let jAiLaMain=false,claimVu=null,heartbeat=null,veutDessiner=false,attenteMotTimer=null;
 function pretDessin(){
   const b=$("btnMot");if(b)b.disabled=false;
   const e=$("accueilEtat");if(e)e.textContent="✅ Connecté à la partie "+salle+" — à toi !";
@@ -247,10 +305,14 @@ function prendreMain(){
   jAiLaMain=true;
   $("accueilDessin").classList.add("cache");$("attente").classList.add("cache");$("atelier").classList.remove("cache");
   publierClaim();clearInterval(heartbeat);heartbeat=setInterval(publierClaim,3000);
-  nouveauMot();
+  // Petit délai : si lou a choisi un mot, l'écran l'envoie tout de suite.
+  // Sinon, mot au hasard comme avant.
+  $("motSecret").textContent="…";effacerDessin(false);
+  clearTimeout(attenteMotTimer);
+  attenteMotTimer=setTimeout(()=>{if(jAiLaMain)nouveauMot()},900);
 }
 function passerMain(){
-  jAiLaMain=false;veutDessiner=false;clearInterval(heartbeat);
+  jAiLaMain=false;veutDessiner=false;clearInterval(heartbeat);clearTimeout(attenteMotTimer);
   libererClaim();
   envoyer({t:"bye"});
   $("atelier").classList.add("cache");$("attente").classList.remove("cache");
@@ -259,9 +321,12 @@ function passerMain(){
 }
 function gererClaim(txt){
   if(vue==="ecran"){
+    const etaitPresent=dessinateurPresent;
     if(!txt){dessinateurPresent=false;dernierClaim=0}
     else{try{const c=JSON.parse(txt);dessinateurPresent=true;dernierClaim=c.quand||Date.now()}catch(e){}}
-    majEtat();return;
+    majEtat();
+    if(!etaitPresent&&dessinateurPresent)envoyerMotEnAttente();
+    return;
   }
   if(!txt){claimVu=null;if(veutDessiner&&!jAiLaMain)prendreMain();return}
   let c;try{c=JSON.parse(txt)}catch(e){return}
@@ -282,6 +347,7 @@ function debloquer(){
   dessinateurPresent=false;dernierClaim=0;majEtat();
 }
 function nouveauMot(publier=true){
+  clearTimeout(attenteMotTimer);
   let i;do{i=Math.floor(Math.random()*MOTS.length)}while(i===dernierMot);
   dernierMot=i;motActuel=MOTS[i];
   $("motSecret").textContent=motActuel;
@@ -337,6 +403,13 @@ function recevoir(m){
   }
   if(vue==="dessin"&&m.t==="force-release"&&jAiLaMain){passerMain();return}
   if(vue==="dessin"&&jAiLaMain){
+    if(m.t==="mot-choisi"&&m.mot){ // mot choisi par lou, reçu en secret
+      clearTimeout(attenteMotTimer);
+      motActuel=String(m.mot).slice(0,60);
+      $("motSecret").textContent=motActuel;
+      effacerDessin(false);
+      const fin=Date.now()+60000;lancerChrono(fin);envoyer({t:"start",fin:fin});
+    }
     if(m.t==="start"){ // l'écran lance un nouveau mot : on tire le mot ici, en secret
       let i;do{i=Math.floor(Math.random()*MOTS.length)}while(i===dernierMot);
       dernierMot=i;motActuel=MOTS[i];$("motSecret").textContent=motActuel;
