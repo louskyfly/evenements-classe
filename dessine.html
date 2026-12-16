@@ -25,7 +25,8 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
 .chrono{font-size:clamp(44px,9vw,84px);font-weight:900;line-height:1}
 .chrono.urgent{color:#ff5d8f}
 .grilleEcran{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
-@media(max-width:820px){.grilleEcran{grid-template-columns:1fr}}
+.grilleEcran.sansQr{grid-template-columns:1fr 210px}
+@media(max-width:820px){.grilleEcran,.grilleEcran.sansQr{grid-template-columns:1fr}}
 #qr{background:#fff;border-radius:16px;padding:10px;display:inline-block}
 #qr img,#qr canvas{display:block}
 .code{font-size:34px;font-weight:900;letter-spacing:6px;color:#ffbe3d}
@@ -53,7 +54,7 @@ footer{text-align:center;color:#8d96b8;padding:18px}
 
 <!-- Vue écran de la salle -->
 <section id="vueEcran" class="cache">
-  <div class="grilleEcran">
+  <div class="grilleEcran" id="grilleEcran">
     <div>
       <div id="zoneDessin"><canvas id="toileEcran" width="1000" height="700"></canvas></div>
       <div class="reveal" id="motRevele"></div>
@@ -71,10 +72,14 @@ footer{text-align:center;color:#8d96b8;padding:18px}
     <div class="card">
       <div class="chrono" id="chronoEcran">60</div>
       <p class="etat" id="etatEcran">Connexion…</p>
-      <p><b>✏️ Dessinateur :</b><br>scanne ce QR code avec ton iPad</p>
-      <div id="qr"></div>
-      <div class="code" id="codeEcran"></div>
-      <p style="color:#c9d1ff;font-size:15px">Un seul dessinateur à la fois.<br>Quand il a fini, il appuie sur<br>« Passer la main » et le suivant scanne.</p>
+      <div id="blocQr">
+        <p><b>✏️ Dessinateur :</b><br>scanne ce QR code avec ton iPad</p>
+        <div id="qr"></div>
+        <div class="code" id="codeEcran"></div>
+        <p style="color:#c9d1ff;font-size:15px">Un seul dessinateur à la fois.<br>Quand il a fini, il appuie sur<br>« Passer la main » et le suivant scanne.</p>
+      </div>
+      <p id="qrCacheMsg" class="cache" style="color:#c9d1ff;font-size:16px">🙈 QR code caché<br>pendant qu'on dessine.</p>
+      <button class="blue" id="btnQr" onclick="basculerQr()">🙈 Cacher le QR code</button>
     </div>
   </div>
 </section>
@@ -128,6 +133,23 @@ const moi=Math.random().toString(36).slice(2,10);
 let clients=[],topic="",topicClaim="",connecte=false;
 const vus=new Set();
 let chronoFin=0,chronoTimer=null,motActuel="",dernierMot=-1;
+/* QR code écran : caché automatiquement quand un dessinateur dessine,
+   réaffiché quand la place est libre. Le bouton force dans les deux sens
+   jusqu'au prochain changement (main prise / main passée). */
+let qrManuel=null,qrDernierEtat=null;
+function qrEstCache(){return qrManuel!==null?qrManuel:!!(typeof dessinateurPresent!=="undefined"&&dessinateurPresent)}
+function majQr(){
+  if(vue!=="ecran")return;
+  const present=!!(typeof dessinateurPresent!=="undefined"&&dessinateurPresent);
+  if(qrDernierEtat!==null&&present!==qrDernierEtat)qrManuel=null; // l'auto reprend la main
+  qrDernierEtat=present;
+  const cache=qrEstCache();
+  $("blocQr").classList.toggle("cache",cache);
+  $("qrCacheMsg").classList.toggle("cache",!cache);
+  $("grilleEcran").classList.toggle("sansQr",cache);
+  $("btnQr").textContent=cache?"👁 Afficher le QR code":"🙈 Cacher le QR code";
+}
+function basculerQr(){qrManuel=!qrEstCache();majQr()}
 
 function $(id){return document.getElementById(id)}
 function rejoindre(){const c=$("codeSaisi").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(c.length<4){alert("Tape le code affiché sur l'écran de la salle.");return}location.search="?vue=dessin&salle="+c}
@@ -174,6 +196,7 @@ function majEtat(){
   const txt=connecte?"<b>● En direct</b> — partie "+salle:"🔄 Connexion au direct…";
   if($("etatEcran"))$("etatEcran").innerHTML=txt+(dessinateurPresent?"<br>✏️ Un dessinateur est connecté":"<br>⏳ En attente du dessinateur…");
   if($("etatDessin"))$("etatDessin").innerHTML=txt;
+  majQr();
 }
 
 /* ---------- Chrono partagé ---------- */
