@@ -91,7 +91,7 @@ a{color:#7a1f1f}
 .admin select{padding:10px;border-radius:10px;font-size:16px}
 .histo{max-height:220px;overflow:auto;font-size:14px;text-align:left}
 </style></head><body>
-<a class="sortir" href="./" aria-label="Sortir et revenir à la page des élèves">← Sortir</a>
+<button type="button" aria-label="Terminer" onclick="document.getElementById('ecranFin209').style.display='grid'" style="position:fixed;top:10px;left:10px;z-index:99999;display:inline-block;padding:10px 16px;border-radius:999px;background:#161616;color:#fff;border:2px solid #ffbe3d;font:800 15px system-ui,sans-serif;cursor:pointer">✕ Terminer</button><div id="ecranFin209" style="display:none;position:fixed;inset:0;z-index:100000;background:#10131f;color:#fff;place-items:center;text-align:center;padding:24px;font-family:system-ui,sans-serif"><main><div style="font-size:72px">🎉</div><h1 style="font-size:40px;margin:10px 0">Merci !</h1><p style="color:#c9d1ff;font-size:20px">Attends lou pour la suite.</p></main></div>
 <div class="wrap">
 <div class="seal" aria-hidden="true">🐺</div><h1>Loup-Garou</h1>
 <p class="sub">~ Village de la classe 209, par une nuit de pleine lune ~<br>Chacun sur sa tablette, rôles secrets</p>
@@ -599,7 +599,7 @@ function hostRoleActif(role,actif){H.rolesActives[role]=actif;sauverH();rendreHo
 function hostDesignerMaire(id){if(designerMaire(H,id))maj();}
 
 /* Petites animations : overlay non bloquant, dédupliqué par signature d'état. */
-let fxSig="",fxTimer=null;
+let fxSig="",fxTimer=null;const sonsMortJoues=new Set();
 function jouerFx(type,emoji,mot){
   let fx=document.getElementById("fx");
   if(!fx){fx=document.createElement("div");fx.id="fx";fx.setAttribute("aria-hidden","true");document.body.appendChild(fx);}
@@ -610,15 +610,19 @@ function jouerFx(type,emoji,mot){
   clearTimeout(fxTimer);fxTimer=setTimeout(()=>{fx.className="";fx.innerHTML="";},1700);
 }
 
-/* Sons générés (WebAudio), volume raisonnable, débloqués au premier toucher. */
+/* Sons générés (WebAudio), gain maître à environ 50 %, débloqués au premier toucher.
+   Une page web ne peut pas changer le volume physique de la tablette : on règle le gain des sons du jeu. */
 let audioCtx=null,muet=localStorage.getItem("lg209-muet")==="1";
 function boutonMuet(){let b=document.getElementById("muet");
   if(!b){b=document.createElement("button");b.id="muet";b.className="ghost";
     b.onclick=()=>{muet=!muet;localStorage.setItem("lg209-muet",muet?"1":"0");boutonMuet();};
     document.body.appendChild(b);}
   b.textContent=muet?"🔇 Sons coupés":"🔊 Sons activés";}
+let gainMaitre=null;
 function debloquerAudio(){try{
-  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    gainMaitre=audioCtx.createGain();gainMaitre.gain.value=0.5; /* sons du jeu à environ la moitié */
+    gainMaitre.connect(audioCtx.destination);}
   if(audioCtx.state==="suspended")audioCtx.resume();}catch(e){}}
 document.addEventListener("pointerdown",debloquerAudio,{passive:true});
 function ton(freq,debut,duree,type,vol){
@@ -629,10 +633,10 @@ function ton(freq,debut,duree,type,vol){
   g.gain.setValueAtTime(0.0001,t0);
   g.gain.exponentialRampToValueAtTime(vol||0.08,t0+0.03);
   g.gain.exponentialRampToValueAtTime(0.0001,t0+duree);
-  o.connect(g).connect(audioCtx.destination);o.start(t0);o.stop(t0+duree+0.05);}catch(e){}}
-function jouerSon(type){
+  o.connect(g).connect(gainMaitre||audioCtx.destination);o.start(t0);o.stop(t0+duree+0.05);}catch(e){}}
+function jouerSon(type,delai){delai=delai||0;
   if(muet)return;debloquerAudio();if(!audioCtx)return;
-  if(type==="mort"){ton(320,0,.5,"sawtooth",.05);ton(210,.12,.6,"sawtooth",.05);ton(120,.3,.8,"triangle",.09);}
+  if(type==="mort"){ton(320,delai,.5,"sawtooth",.05);ton(210,delai+.12,.6,"sawtooth",.05);ton(120,delai+.3,.8,"triangle",.09);}
   else if(type==="matin"){ton(660,0,.18,"sine",.07);ton(880,.16,.18,"sine",.07);ton(1175,.32,.3,"sine",.07);ton(1568,.5,.22,"sine",.04);}
   else if(type==="nuit"){ton(392,0,.5,"sine",.06);ton(330,.35,.6,"sine",.06);ton(262,.75,.9,"triangle",.07);}
   else if(type==="victoire"){ton(523,0,.2,"triangle",.08);ton(659,.18,.2,"triangle",.08);ton(784,.36,.45,"triangle",.09);}
@@ -647,9 +651,19 @@ function detecterAnimations(v){
   const phaseAvant=avant.split("|")[0];
   const mortsAvant=new Set((avant.split("|")[2]||"").split(",").filter(Boolean));
   const nouveauxMorts=morts.split(",").filter(id=>id&&!mortsAvant.has(id));
+  const phasesNuit=["voleur","cupidon","gardien","loups","voyante","renard","corbeau","sorciere"];
+  const aube=phasesNuit.includes(phaseAvant)&&["annonce","chasseur","succession","fin"].includes(v.phase);
+  if(aube){
+    /* Le jour se lève : son du matin, et son de mort UNE fois sur la tablette de la personne morte,
+       au moment de l'annonce des morts — jamais pendant la nuit. */
+    jouerSon("matin");
+    if(v.moi&&nouveauxMorts.includes(v.moi)&&!sonsMortJoues.has((v.nuit||0)+":"+v.moi)){
+      sonsMortJoues.add((v.nuit||0)+":"+v.moi);jouerSon("mort",0.8);}
+    if(nouveauxMorts.length)return jouerFx("griffes","","Les loups ont frappé…");
+    return jouerFx("aube","☀️","Le village se réveille");
+  }
   if(v.phase==="fin"&&v.gagnant){jouerSon("victoire");return jouerFx("victoire","🏆","Victoire !");}
   if(nouveauxMorts.length){
-    if(v.moi&&nouveauxMorts.includes(v.moi))jouerSon("mort");
     if(v.phase==="chasseur")return jouerFx("chasseur","🏹","Le chasseur tire !");
     if((v.annonce||"").includes("vote"))return jouerFx("vote","🗳️","Le village a voté…");
     return jouerFx("griffes","","Les loups ont frappé…");
