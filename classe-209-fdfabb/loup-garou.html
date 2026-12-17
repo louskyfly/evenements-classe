@@ -90,6 +90,23 @@ a{color:#7a1f1f}
 .admin .danger{background:#8f1d1d;color:#fff}
 .admin select{padding:10px;border-radius:10px;font-size:16px}
 .histo{max-height:220px;overflow:auto;font-size:14px;text-align:left}
+.admin input[type=range]{width:min(280px,80%);padding:0}
+.admin input[type=text]{font-size:17px;padding:11px;width:min(340px,92%)}
+.admin .mini{padding:9px 12px;font-size:15px;margin:4px}
+#flash209{position:fixed;inset:0;z-index:900;pointer-events:none;display:none;align-items:center;justify-content:center;text-align:center}
+#flash209.on{display:flex;animation:flash209 .55s steps(2,start) infinite}
+#flash209 .mot{font:900 clamp(28px,7vw,54px) Georgia,serif;color:#fff;text-shadow:0 3px 16px #000;background:#0008;border-radius:18px;padding:14px 22px}
+@keyframes flash209{0%{opacity:.92}50%{opacity:.15}100%{opacity:.92}}
+#voile209{position:fixed;inset:0;z-index:950;display:none;place-items:center;text-align:center;padding:24px;background:#141021ee;color:#f3dfae}
+#voile209.on{display:grid}
+#voile209 .grand{font-size:clamp(64px,16vw,130px)}#voile209 .mot{font-size:clamp(26px,6vw,44px);font-weight:900}
+#toast209{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:980;width:min(520px,92vw);display:none;background:#fff8dc;color:#3a2410;border:3px solid #8a6428;border-radius:16px;padding:16px;box-shadow:0 14px 34px #000a;text-align:center;font-size:20px}
+#toast209.on{display:block}
+#minuteur209{position:fixed;top:10px;right:12px;z-index:960;display:none;background:#161616;color:#ffbe3d;border:2px solid #ffbe3d;border-radius:999px;padding:9px 16px;font:900 20px system-ui,sans-serif}
+#minuteur209.on{display:block}
+.confetti209{position:fixed;top:-20px;z-index:970;width:11px;height:17px;pointer-events:none;animation:tombe209 2.4s ease-in forwards}
+@keyframes tombe209{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
+@media (prefers-reduced-motion:reduce){#flash209.on{animation:none;opacity:.55}.confetti209{display:none}}
 </style></head><body>
 <button type="button" aria-label="Terminer" onclick="document.getElementById('ecranFin209').style.display='grid'" style="position:fixed;top:10px;left:10px;z-index:99999;display:inline-block;padding:10px 16px;border-radius:999px;background:#161616;color:#fff;border:2px solid #ffbe3d;font:800 15px system-ui,sans-serif;cursor:pointer">✕ Terminer</button><div id="ecranFin209" style="display:none;position:fixed;inset:0;z-index:100000;background:#10131f;color:#fff;place-items:center;text-align:center;padding:24px;font-family:system-ui,sans-serif"><main><div style="font-size:72px">🎉</div><h1 style="font-size:40px;margin:10px 0">Merci !</h1><p style="color:#c9d1ff;font-size:20px">Attends lou pour la suite.</p></main></div>
 <div class="wrap">
@@ -150,7 +167,55 @@ function nouvelEtat(code){return{code:code,phase:"salon",nuit:0,joueurs:[],annon
   votes:{},choixLoups:{},victime:null,sauvee:false,poison:null,potions:{sauver:true,poison:true},
   voyanteVue:null,gardienChoix:null,dernierProtege:null,corbeauChoix:null,corbeauCible:null,
   renardChoix:null,renardResultat:null,chevalierEnAttente:false,
-  fileAttente:[],enAttente:null,rolesActives:{},voirRoles:false,historique:[]};}
+  fileAttente:[],enAttente:null,rolesActives:{},voirRoles:false,historique:[],effets:effetsDefaut()};}
+/* Petits contrôles iPad de l'animateur : effets d'état + commandes ponctuelles.
+   Les commandes privées ne partent que dans la vue du joueur ciblé. */
+function effetsDefaut(){return{volume:50,silence:false,figeTous:false,minuteurFin:null,
+  commandes:[],joueurs:{},seq:0,dernierTirage:null};}
+function assurerEffets(S){if(!S.effets||typeof S.effets!=="object")S.effets=effetsDefaut();
+  const e=S.effets;if(typeof e.volume!=="number")e.volume=50;
+  if(!Array.isArray(e.commandes))e.commandes=[];if(!e.joueurs)e.joueurs={};
+  if(typeof e.seq!=="number")e.seq=0;return e;}
+function effetJoueur(S,id){const e=assurerEffets(S);
+  if(!e.joueurs[id])e.joueurs[id]={volume:100,flash:null,fige:false,silence:false,main:false};
+  return e.joueurs[id];}
+function bornerVolume(v){v=Math.round(Number(v));return isNaN(v)?50:Math.max(0,Math.min(100,v));}
+function volumeEffectif(S,id){const e=assurerEffets(S),j=effetJoueur(S,id);
+  return Math.round(e.volume*bornerVolume(j.volume)/100);}
+function hostVolumeGlobal(S,v){assurerEffets(S).volume=bornerVolume(v);
+  journal(S,"🔊 Volume des sons du jeu (tous) : "+assurerEffets(S).volume+" %");return true;}
+function hostVolumeJoueur(S,id,v){if(!joueur(S,id))return false;
+  effetJoueur(S,id).volume=bornerVolume(v);
+  journal(S,"🔊 Volume de "+joueur(S,id).nom+" : "+effetJoueur(S,id).volume+" %");return true;}
+function hostCommande(S,cible,type,extra){const e=assurerEffets(S);
+  if(cible&&!joueur(S,cible))return false;
+  e.commandes.push(Object.assign({cid:"c"+(++e.seq),cible:cible||null,type:type},extra||{}));
+  if(e.commandes.length>60)e.commandes=e.commandes.slice(-60);
+  journal(S,"📲 "+type+(cible?" → "+joueur(S,cible).nom:" → tous"));return true;}
+function hostFlash(S,id,couleur){if(id&&!joueur(S,id))return false;
+  if(id)effetJoueur(S,id).flash=couleur||null;
+  else S.joueurs.forEach(j=>effetJoueur(S,j.id).flash=couleur||null);
+  journal(S,"🚨 Clignotement "+(couleur||"arrêté")+(id?" : "+joueur(S,id).nom:" (tous)"));return true;}
+function hostFiger(S,id,val){const e=assurerEffets(S);
+  if(id){if(!joueur(S,id))return false;effetJoueur(S,id).fige=!!val;}
+  else e.figeTous=!!val;
+  journal(S,"⏸ Écran "+(val?"figé":"défigé")+(id?" : "+joueur(S,id).nom:" (tous)"));return true;}
+function hostSilence(S,id,val){const e=assurerEffets(S);
+  if(id){if(!joueur(S,id))return false;effetJoueur(S,id).silence=!!val;}
+  else e.silence=!!val;
+  journal(S,"👀 Écran « regarde lou » "+(val?"affiché":"retiré")+(id?" : "+joueur(S,id).nom:" (tous)"));return true;}
+function hostMain(S,id,val){if(!joueur(S,id))return false;effetJoueur(S,id).main=!!val;return true;}
+function hostBaisserMains(S){S.joueurs.forEach(j=>effetJoueur(S,j.id).main=false);
+  journal(S,"🙋 Mains baissées");return true;}
+function hostMinuteur(S,secondes,now){const e=assurerEffets(S);
+  e.minuteurFin=secondes?((now||Date.now())+secondes*1000):null;
+  journal(S,secondes?"⏱️ Minuteur "+secondes+" s":"⏱️ Minuteur arrêté");return true;}
+function hostTirerAuSort(S,rng){const pool=vivants(S).length?vivants(S):participants(S);
+  if(!pool.length)return null;
+  const j=pool[Math.floor((rng||Math.random)()*pool.length)%pool.length];
+  assurerEffets(S).dernierTirage=j.id;
+  effetJoueur(S,j.id).flash="or";hostCommande(S,j.id,"son",{son:"fanfare"});
+  journal(S,"🎲 Joueur tiré au sort : "+j.nom);return j;}
 function journal(S,txt){if(!Array.isArray(S.historique))S.historique=[];
   S.historique.push({t:Date.now(),nuit:S.nuit,phase:S.phase,txt:txt});
   if(S.historique.length>200)S.historique=S.historique.slice(-200);}
@@ -501,6 +566,11 @@ function vueJoueur(S,j){
   if(S.phase==="maire")v.monVote=(j.id in S.votes)?S.votes[j.id]:undefined;
   if(S.phase==="chasseur")v.chasseurId=S.enAttente?S.enAttente.id:null;
   if(S.phase==="succession")v.successionId=S.enAttente?S.enAttente.id:null;
+  const e=assurerEffets(S),ej=effetJoueur(S,j.id);
+  v.effets={volume:volumeEffectif(S,j.id),volumeGlobal:e.volume,volumeJoueur:ej.volume,
+    flash:ej.flash,fige:!!(ej.fige||e.figeTous),silence:!!(ej.silence||e.silence),
+    main:!!ej.main,minuteurFin:e.minuteurFin};
+  v.commandes=e.commandes.filter(c=>!c.cible||c.cible===j.id).slice(-20);
   return v;
 }
 const GUIDES={
@@ -612,7 +682,7 @@ function jouerFx(type,emoji,mot){
 
 /* Sons générés (WebAudio), gain maître à environ 50 %, débloqués au premier toucher.
    Une page web ne peut pas changer le volume physique de la tablette : on règle le gain des sons du jeu. */
-let audioCtx=null,muet=localStorage.getItem("lg209-muet")==="1";
+let audioCtx=null,muet=localStorage.getItem("lg209-muet")==="1",volumeJeu=50;
 function boutonMuet(){let b=document.getElementById("muet");
   if(!b){b=document.createElement("button");b.id="muet";b.className="ghost";
     b.onclick=()=>{muet=!muet;localStorage.setItem("lg209-muet",muet?"1":"0");boutonMuet();};
@@ -621,7 +691,7 @@ function boutonMuet(){let b=document.getElementById("muet");
 let gainMaitre=null;
 function debloquerAudio(){try{
   if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-    gainMaitre=audioCtx.createGain();gainMaitre.gain.value=0.5; /* sons du jeu à environ la moitié */
+    gainMaitre=audioCtx.createGain();gainMaitre.gain.value=volumeJeu/100; /* volume réglé par lou, 50 % par défaut */
     gainMaitre.connect(audioCtx.destination);}
   if(audioCtx.state==="suspended")audioCtx.resume();}catch(e){}}
 document.addEventListener("pointerdown",debloquerAudio,{passive:true});
@@ -640,6 +710,11 @@ function jouerSon(type,delai){delai=delai||0;
   else if(type==="matin"){ton(660,0,.18,"sine",.07);ton(880,.16,.18,"sine",.07);ton(1175,.32,.3,"sine",.07);ton(1568,.5,.22,"sine",.04);}
   else if(type==="nuit"){ton(392,0,.5,"sine",.06);ton(330,.35,.6,"sine",.06);ton(262,.75,.9,"triangle",.07);}
   else if(type==="victoire"){ton(523,0,.2,"triangle",.08);ton(659,.18,.2,"triangle",.08);ton(784,.36,.45,"triangle",.09);}
+  else if(type==="ping"){ton(1319,0,.22,"sine",.1);ton(1760,.1,.28,"sine",.07);}
+  else if(type==="cloche"){ton(1047,0,.7,"sine",.1);ton(1568,0,.5,"sine",.05);ton(2093,0,.35,"sine",.03);}
+  else if(type==="fanfare"){ton(523,0,.16,"square",.05);ton(523,.18,.16,"square",.05);ton(523,.36,.16,"square",.05);ton(659,.54,.5,"square",.06);}
+  else if(type==="applaudissements"){for(let i=0;i<14;i++)ton(900+Math.random()*700,i*.09,.07,"triangle",.06);}
+  else if(type==="minuteur"){ton(880,0,.18,"sine",.09);ton(880,.25,.18,"sine",.09);ton(1319,.5,.4,"sine",.09);}
 }
 function detecterAnimations(v){
   if(!v||!v.phase)return;
@@ -678,10 +753,113 @@ function detecterAnimations(v){
   if(v.role&&!avant.split("|")[5])return jouerFx("role","🔒","Ton rôle est scellé");
 }
 
+/* Application des petits contrôles sur la tablette du joueur ciblé. */
+const COULEURS_FLASH={rouge:"#e01b1bcc",bleu:"#1457e0cc",vert:"#0d9b4dcc",jaune:"#e6b800cc",violet:"#7b2ee0cc",or:"#ffbe3dcc"};
+let commandesVues=new Set(JSON.parse(localStorage.getItem("lg209-cmd-vues")||"[]"));
+let minuteurSonJoue=null,minuteurInterval=null;
+function el209(id,html){let e=document.getElementById(id);
+  if(!e){e=document.createElement("div");e.id=id;e.innerHTML=html||"";document.body.appendChild(e);}return e;}
+function confettis(){const cols=["#e01b1b","#ffbe3d","#1457e0","#0d9b4d","#ff7ac8"];
+  for(let i=0;i<60;i++){const d=document.createElement("div");d.className="confetti209";
+    d.style.left=Math.random()*100+"vw";d.style.background=cols[i%cols.length];
+    d.style.animationDelay=(Math.random()*.5)+"s";document.body.appendChild(d);
+    setTimeout(()=>d.remove(),3200);}}
+function executerCommande(c){
+  if(c.type==="son")jouerSon(c.son||"ping");
+  else if(c.type==="message"){const t=el209("toast209");
+    t.innerHTML=`<div>💌 <b>Message de lou</b></div><p>${esc(c.texte||"")}</p>
+      <button class="ghost" onclick="document.getElementById('toast209').className=''">OK, compris</button>`;
+    t.className="on";jouerSon("ping");}
+  else if(c.type==="confettis"){confettis();jouerSon("applaudissements");}
+}
+function appliquerEffets(v){
+  if(!v||!v.effets)return;const e=v.effets;
+  volumeJeu=bornerVolume(e.volume);
+  if(gainMaitre)gainMaitre.gain.value=volumeJeu/100;
+  const fl=el209("flash209",'<div class="mot">📍 C\'est toi !</div>');
+  if(e.flash&&COULEURS_FLASH[e.flash]){fl.style.background=COULEURS_FLASH[e.flash];fl.className="on";}
+  else{fl.className="";fl.style.background="";}
+  const voile=el209("voile209");
+  if(e.fige){voile.innerHTML='<div><div class="grand">⏸️</div><div class="mot">Pause !<br>Regarde lou 👀</div></div>';voile.className="on";}
+  else if(e.silence){voile.innerHTML='<div><div class="grand">👀</div><div class="mot">Regarde lou<br>🤫 Silence…</div></div>';voile.className="on";}
+  else if(e.main){voile.innerHTML='<div><div class="grand">✋</div><div class="mot">Lève la main !</div><p>lou te cherche 👀</p></div>';voile.className="on";}
+  else voile.className="";
+  (v.commandes||[]).forEach(c=>{const cle=(v.code||code||"")+":"+c.cid;
+    if(commandesVues.has(cle))return;commandesVues.add(cle);executerCommande(c);});
+  localStorage.setItem("lg209-cmd-vues",JSON.stringify([...commandesVues].slice(-200)));
+  const min=el209("minuteur209");
+  clearInterval(minuteurInterval);
+  const majMin=()=>{if(!e.minuteurFin){min.className="";return;}
+    const reste=Math.ceil((e.minuteurFin-Date.now())/1000);
+    if(reste<=0){min.textContent="⏱️ 0:00";min.className="on";
+      if(minuteurSonJoue!==e.minuteurFin){minuteurSonJoue=e.minuteurFin;jouerSon("minuteur");}
+      if(Date.now()-e.minuteurFin>6000)min.className="";return;}
+    min.textContent="⏱️ "+Math.floor(reste/60)+":"+String(reste%60).padStart(2,"0");min.className="on";};
+  majMin();if(e.minuteurFin)minuteurInterval=setInterval(majMin,500);
+}
 function hostAct(fn){if(fn())maj();}
 function hostTuerUI(id,nom){if(confirm("Tuer "+nom+" manuellement ?"))hostAct(()=>hostTuer(H,id));}
 function hostRessusciterUI(id,nom){if(confirm("Ressusciter "+nom+" ?"))hostAct(()=>hostRessusciter(H,id));}
 function nomDe(id){const j=joueur(H,id);return j?j.nom:"?";}
+let cibleControle=null;
+function ctl(fn){if(fn())maj();}
+function ctlSon(id,son){ctl(()=>hostCommande(H,id,"son",{son:son}));}
+function ctlMessage(id){const t=(document.getElementById("msgPrive")||{}).value||"";
+  if(!t.trim()){alert("Écris d'abord ton message !");return;}
+  ctl(()=>hostCommande(H,id,"message",{texte:t.trim().slice(0,200)}));}
+function panneauPetitsControles(){
+  const e=assurerEffets(H);
+  if(!cibleControle||!joueur(H,cibleControle))cibleControle=H.joueurs.length?H.joueurs[0].id:null;
+  const c=cibleControle?joueur(H,cibleControle):null;
+  const ej=c?effetJoueur(H,c.id):null;
+  const mains=H.joueurs.filter(j=>effetJoueur(H,j.id).main).map(j=>j.nom);
+  const tirage=e.dernierTirage?nomDe(e.dernierTirage):null;
+  return `<h3>📱 Petits contrôles iPad</h3>
+  <p class="small">Volume physique de l'iPad impossible depuis une page web : ces curseurs règlent le volume des sons du jeu.</p>
+  <p><b>Pour tous :</b> 🔊 <input type="range" min="0" max="100" step="5" value="${e.volume}"
+    onchange="ctl(()=>hostVolumeGlobal(H,this.value))"> <b>${e.volume} %</b>
+    <button class="mini" onclick="ctl(()=>hostVolumeGlobal(H,0))">🔇 Muet</button>
+    <button class="mini" onclick="ctl(()=>hostVolumeGlobal(H,50))">🔊 Rétablir 50 %</button><br>
+    <button class="mini" onclick="ctlSon(null,'ping')">🔔 Ping à tous</button>
+    <button class="mini" onclick="ctlSon(null,'cloche')">🛎️ Cloche à tous</button>
+    <button class="mini" onclick="ctlSon(null,'fanfare')">🎺 Fanfare à tous</button>
+    <button class="mini" onclick="ctl(()=>hostCommande(H,null,'confettis'))">🎉 Confettis à tous</button><br>
+    <button class="mini" onclick="ctl(()=>hostSilence(H,null,${!e.silence}))">👀 ${e.silence?"Retirer « regarde lou »":"« Regarde lou / silence »"}</button>
+    <button class="mini" onclick="ctl(()=>hostFiger(H,null,${!e.figeTous}))">⏸ ${e.figeTous?"Défiger tous les écrans":"Figer tous les écrans"}</button>
+    <button class="mini" onclick="ctl(()=>hostFlash(H,null,null))">🚨 Arrêter tous les clignotements</button><br>
+    ⏱️ Minuteur chez tous :
+    <button class="mini" onclick="ctl(()=>hostMinuteur(H,30))">30 s</button>
+    <button class="mini" onclick="ctl(()=>hostMinuteur(H,60))">1 min</button>
+    <button class="mini" onclick="ctl(()=>hostMinuteur(H,120))">2 min</button>
+    <button class="mini" onclick="ctl(()=>hostMinuteur(H,0))">Arrêter</button><br>
+    <button class="mini" onclick="ctl(()=>{const j=hostTirerAuSort(H);if(j)alert('🎲 Tiré au sort : '+j.nom);return !!j;})">🎲 Tirer un joueur au sort</button>
+    ${tirage?`<span>Dernier tirage : <b>${esc(tirage)}</b></span>`:""}
+    <button class="mini" onclick="ctl(()=>hostBaisserMains(H))">🙋 Baisser toutes les mains</button>
+    ${mains.length?`<br>✋ Mains levées : <b>${esc(mains.join(", "))}</b>`:""}</p>
+  ${c?`<p><b>Un seul joueur :</b>
+    <select onchange="cibleControle=this.value;rendreHost()">${H.joueurs.map(j=>
+      `<option value="${j.id}" ${j.id===c.id?"selected":""}>${esc(j.nom)} (${j.etat})</option>`).join("")}</select><br>
+    🔊 Volume de ${esc(c.nom)} : <input type="range" min="0" max="100" step="5" value="${ej.volume}"
+      onchange="ctl(()=>hostVolumeJoueur(H,'${c.id}',this.value))"> <b>${ej.volume} %</b>
+      (effectif : ${volumeEffectif(H,c.id)} %)
+    <button class="mini" onclick="ctl(()=>hostVolumeJoueur(H,'${c.id}',0))">🔇 Muet</button>
+    <button class="mini" onclick="ctl(()=>hostVolumeJoueur(H,'${c.id}',100))">🔊 Rétablir</button><br>
+    <button class="mini" onclick="ctlSon('${c.id}','ping')">🔔 Ping</button>
+    <button class="mini" onclick="ctlSon('${c.id}','cloche')">🛎️ Cloche</button>
+    <button class="mini" onclick="ctlSon('${c.id}','fanfare')">🎺 Fanfare</button>
+    <button class="mini" onclick="ctl(()=>hostCommande(H,'${c.id}','confettis'))">🎉 Confettis + applaudissements</button><br>
+    🚨 Faire clignoter son écran :
+    ${["rouge","bleu","vert","jaune","violet"].map(col=>
+      `<button class="mini" onclick="ctl(()=>hostFlash(H,'${c.id}','${col}'))">${col}</button>`).join("")}
+    <button class="mini" onclick="ctl(()=>hostFlash(H,'${c.id}',null))">⏹ Arrêter</button>
+    ${ej.flash?`<span>(${esc(ej.flash)} en cours)</span>`:""}<br>
+    <button class="mini" onclick="ctl(()=>hostSilence(H,'${c.id}',${!ej.silence}))">👀 ${ej.silence?"Retirer « regarde lou »":"« Regarde lou / silence »"}</button>
+    <button class="mini" onclick="ctl(()=>hostFiger(H,'${c.id}',${!ej.fige}))">⏸ ${ej.fige?"Défiger son écran":"Figer son écran"}</button>
+    <button class="mini" onclick="ctl(()=>hostMain(H,'${c.id}',${!ej.main}))">✋ ${ej.main?"Baisser sa main":"Faire lever sa main"}</button><br>
+    <input type="text" id="msgPrive" maxlength="200" placeholder="Message privé pour ${esc(c.nom)}…">
+    <button class="mini" onclick="ctlMessage('${c.id}')">💌 Envoyer en privé</button></p>`
+  :`<p class="small">Les contrôles par joueur apparaîtront quand des joueurs auront rejoint.</p>`}`;
+}
 function panneauAdmin(){
   const choix=Object.entries(H.choixLoups||{}).map(([a,c])=>nomDe(a)+" → "+nomDe(c)).join(" · ")||"aucun";
   const votes=Object.entries(H.votes||{}).map(([a,c])=>nomDe(a)+" → "+(c?nomDe(c):"abstention")).join(" · ")||"aucun";
@@ -704,6 +882,7 @@ function panneauAdmin(){
    <button class="danger" onclick="if(confirm('Terminer la partie maintenant ?'))hostAct(()=>hostTerminer(H))">🏁 Terminer</button>
    <button onclick="if(confirm('Rejouer avec les mêmes joueurs ?'))hostRejouer()">🔁 Rejouer</button>
   </p>
+  ${panneauPetitsControles()}
   <h3>👁 Vérification</h3>
   <p>Phase : <b>${esc(H.phase)}</b> · Nuit ${H.nuit} · Vivants : ${vivants(H).length} · Maire : ${H.maireId?esc(nomDe(H.maireId)):"aucun"}
   · Amoureux : ${H.amoureux&&H.amoureux.length?H.amoureux.map(nomDe).map(esc).join(" 💘 "):"aucun"}</p>
@@ -762,12 +941,13 @@ function initHost(){
     for(let i=0;i<5;i++)code+=a[Math.floor(Math.random()*a.length)];}
   history.replaceState(null,"","?vue=animateur&cle="+encodeURIComponent(params.get("cle"))+"&partie="+code);
   try{H=JSON.parse(localStorage.getItem("lg209-host-"+code))}catch(e){}
-  if(!H||H.code!==code||!Array.isArray(H.joueurs))H=nouvelEtat(code);
+  if(!H||H.code!==code||!Array.isArray(H.joueurs))H=nouvelEtat(code);assurerEffets(H);
   connecter(["lg209/"+code+"/up"],(t,m)=>{
     if(!m||!m.mid||vus.has(m.mid))return;vus.add(m.mid);if(vus.size>8000)vus.clear();
     if(m.type==="rejoindre"){const avant=H.joueurs.length;const j=rejoindre(H,m);
       if(j&&(H.joueurs.length!==avant))maj();else if(j){diffuser();}
       return;}
+    if(m.type==="main"){if(hostMain(H,m.id,!!m.leve))maj();return;}
     if(traiterAction(H,m))maj();
   });
   rendreHost();diffuser();
@@ -812,7 +992,7 @@ function attente(emoji,texte){return `<div class="card center"><div class="moon"
 function chipsJoueurs(v){return `<div class="chips">${(v.joueurs||[]).filter(j=>j.etat!=="spectateur").map(j=>
   `<span class="chip ${j.etat==="elimine"?"dead":""} ${j.maire?"maire":""}">${j.maire?"🎖️ ":""}${esc(j.nom)}${j.role?" · "+ROLES[j.role].nom:""}</span>`).join("")}</div>`;}
 function rendreJoueur(){boutonMuet();
-  const v=P.vue;if(v)detecterAnimations(v);
+  const v=P.vue;if(v){detecterAnimations(v);appliquerEffets(v);}
   if(!P.connecte){
     $("app").innerHTML=`<div class="card center"><div class="etat">Entrer dans la partie</div>
     <p><input id="nom" placeholder="Ton prénom" value="${esc(P.nom)}" maxlength="24" autocomplete="off"></p>
@@ -830,7 +1010,8 @@ function rendreJoueur(){boutonMuet();
     <p><button class="ghost" onclick="changerJoueur()">Ce n'est pas moi / changer de prénom</button></p></div>`;
     return;
   }
-  let h=`<div class="card center"><div class="etat">✅ Tu es dans la partie, ${esc(v.nom||P.nom)} !</div></div>`;
+  let h=`<div class="card center"><div class="etat">✅ Tu es dans la partie, ${esc(v.nom||P.nom)} !</div>
+    <button class="ghost" onclick="envoyer({type:'main',leve:${!(v.effets&&v.effets.main)}})">${v.effets&&v.effets.main?"🙋 Baisser ma main":"🙋 Lever la main"}</button></div>`;
   if(v.etat==="spectateur"){
     h+=`<div class="card center"><div class="moon">👀</div>
     <div class="etat">⏳ Partie déjà commencée</div>
