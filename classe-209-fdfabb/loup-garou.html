@@ -935,7 +935,8 @@ function rendreHost(){boutonMuet();detecterAnimations(vuePublique(H));
   const spectateurs=H.joueurs.filter(j=>j.etat==="spectateur");
   const n=participants(H).length;
   let h=`<div class="card center"><div>Code de la partie (à donner à la classe)</div>
-    <div class="code">${H.code}</div><div id="qr"></div><p class="small">${esc(lien)}</p></div>`;
+    <div class="code">${H.code}</div><div id="qr"></div><p class="small">${esc(lien)}</p></div>`
+  h+=`<p class="center"><a href="ambiance.html?partie=${H.code}" target="_blank" rel="noopener"><button class="ghost">🔥 Ouvrir l'écran ambiance (autre appareil / ordinateur de la salle)</button></a></p>`;
   h+=`<div class="card"><div class="guide">🎤 <b>À dire / à faire :</b><br>${esc(GUIDES[H.phase]||"")}</div>
     <p>Nuit ${H.nuit} · ${vivants(H).length} vivants · ${n} joueurs${spectateurs.length?" · "+spectateurs.length+" spectateur(s)":""}</p>`;
   if(H.phase==="annonce")h+=`<div class="big center">${esc(H.annonce)}</div><p class="center">${esc(H.detail)}</p>`;
