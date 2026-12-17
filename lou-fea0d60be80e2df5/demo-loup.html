@@ -17,7 +17,15 @@ button.ghost{background:#3a2a55;color:#f3dfae}select{font-size:16px;padding:10px
 #mur.jour .centre{text-shadow:0 2px 12px #0009}
 #creditsDemo{max-width:1280px;margin:8px auto;font:12px system-ui;color:#d8c493;text-align:center}
 #mur.jour{background:linear-gradient(#7ec8e3,#ffe9b8);color:#3a2410}
-#mur .centre{text-align:center;padding:26px 16px}
+#mur .centre{text-align:center;padding:20px 16px}
+.carte-mur{max-width:640px;margin:6px auto 0;color:#3a2410;text-shadow:none;
+ background:linear-gradient(160deg,#f7e8c3,#ecd9a8 60%,#e2c98d);border:3px solid #8a6428;
+ border-radius:22px;padding:18px 26px;box-shadow:0 16px 44px #000c,inset 0 0 0 2px #fff8e1;position:relative}
+.carte-mur::after{content:"🐺";position:absolute;top:-18px;right:-14px;width:50px;height:50px;
+ display:grid;place-items:center;font-size:25px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#e05252,#8f1414 70%);border:2px solid #6d0d0d;
+ box-shadow:0 6px 16px #000a;transform:rotate(10deg)}
+#murDetail{color:#5a3a16}
 #murAstre{font-size:84px}#murTitre{font-size:clamp(28px,4.5vw,48px);font-weight:900}
 #murDetail{font-size:22px;margin-top:10px}
 #feu{font-size:110px;animation:flamme .5s infinite alternate;line-height:1}
@@ -47,8 +55,8 @@ button.ghost{background:#3a2a55;color:#f3dfae}select{font-size:16px;padding:10px
 <div id="etape"></div>
 <div id="vues">
 <section class="panneau" id="mur"><h2>🖥️ ÉCRAN DE LA CLASSE — ambiance feu de camp</h2>
-<div class="centre"><div id="murAstre">🌕</div><div id="murTitre">Le village de la 209</div>
-<div id="murDetail">En attente…</div></div></section>
+<div class="centre"><div id="murAstre">🌕</div><div class="carte-mur"><div id="murTitre">Le village de la 209</div>
+<div id="murDetail">En attente…</div></div></div></section>
 <section class="panneau" id="tablette"><h2>📱 TABLETTE D'UN ÉLÈVE — exemple : Emma</h2>
 <div class="centre"><div id="tabEmoji">🐺</div><div id="tabTitre">Loup-Garou</div>
 <div id="tabDetail">Chacun sur sa tablette, rôles secrets.</div></div></section>

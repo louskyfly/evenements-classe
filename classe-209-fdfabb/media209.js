@@ -4,7 +4,7 @@
 "use strict";
 window.Media209=(function(){
 const FP="https://commons.wikimedia.org/wiki/Special:FilePath/";
-const VIDEO_FEU="https://assets.mixkit.co/videos/51633/51633-720.mp4";
+const VIDEO_FEU="https://assets.mixkit.co/videos/38828/38828-720.mp4"; /* Large campfire in the middle of nature, Mixkit, usage personnel/éducatif */
 const POSTER_FEU="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Campfire_and_sparks_in_Anttoora_3.jpg/1280px-Campfire_and_sparks_in_Anttoora_3.jpg";
 const W="https://upload.wikimedia.org/wikipedia/commons/transcoded/";
 const SONS={
@@ -50,38 +50,79 @@ function installerVideoFeu(parent){
   v.className="video-feu209";
   v.onerror=()=>{v.style.display="none";};
   parent.prepend(v);
+  /* Lisière de forêt en silhouettes : clairière sombre, feu bien au centre, comme la série. */
+  const foret=document.createElement("div"); foret.className="foret209"; foret.setAttribute("aria-hidden","true");
+  foret.innerHTML=`<svg viewBox="0 0 100 56" preserveAspectRatio="none">
+    <path d="M0 56 L0 10 L3 22 L5 4 L8 20 L10 8 L13 26 L15 12 L17 34 L19 56 Z"/>
+    <path d="M100 56 L100 8 L97 22 L95 3 L92 20 L90 7 L87 27 L85 13 L83 35 L81 56 Z"/>
+    <path d="M0 56 L19 56 L34 50 L66 50 L81 56 L100 56 L100 56 L0 56Z" opacity=".55"/></svg>`;
+  v.after(foret);
   const p=v.play(); if(p)p.catch(()=>{});
   return v;
 }
 /* Griffes en diagonale : 4 entailles qui déchirent l'écran du haut-droite vers le bas-gauche,
    traces rouges lumineuses qui restent puis s'estompent, léger tremblement. */
 function griffesHTML(mot){
-  const entailles=[0,1,2,3].map(i=>{
-    const x=78-i*17, d=(i*0.09).toFixed(2);
-    return `<path class="entaille" style="animation-delay:${d}s"
-      d="M ${x+16} -6 C ${x+2} 26, ${x-14} 58, ${x-30} 106 L ${x-22} 106 C ${x-8} 60, ${x+8} 28, ${x+24} -6 Z"/>`;
-  }).join("");
+  /* Vraies griffures : 4 entailles diagonales effilées, extrémités en triangle pointu
+     aux deux bouts, bords déchirés en dents, cœur lumineux. */
+  function entaille(i){
+    const x0=88-i*15, y0=-5-i*2, x1=50-i*15, y1=103, N=14, gauche=[], droite=[];
+    for(let k=0;k<=N;k++){
+      const t=k/N, cx=x0+(x1-x0)*t+Math.sin(t*Math.PI)*-4, cy=y0+(y1-y0)*t;
+      const demi=3.1*Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,t))),0.65);
+      const dent=(k%2? .55:-.35)*(demi>0.4?1:0);
+      gauche.push((cx-demi+dent).toFixed(1)+"," +cy.toFixed(1));
+      droite.unshift((cx+demi-dent).toFixed(1)+","+cy.toFixed(1));
+    }
+    const pts=gauche.concat(droite).join(" ");
+    const coeur=gauche.map((p,k)=>{const [x,y]=p.split(",");return (+x+ (droite[N-k].split(",")[0]-x)*.38).toFixed(1)+","+y;})
+      .concat(droite.map((p,k)=>{const [x,y]=p.split(",");return (+x-(x-gauche[N-k].split(",")[0])*.38).toFixed(1)+","+y;})).join(" ");
+    const d=(i*0.09).toFixed(2);
+    return `<polygon class="entaille-ombre" style="animation-delay:${d}s" points="${pts}"/>
+      <polygon class="entaille" style="animation-delay:${d}s" points="${pts}"/>
+      <polygon class="entaille-coeur" style="animation-delay:${d}s" points="${coeur}"/>`;
+  }
   return `<div class="scene griffes-scene">
     <svg class="griffes-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="griffeGrad" x1="1" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#ff5a3c"/><stop offset=".55" stop-color="#d40000"/>
-        <stop offset="1" stop-color="#5c0000"/></linearGradient></defs>
-      ${entailles}</svg>
+        <stop offset="0" stop-color="#ff7a4d"/><stop offset=".45" stop-color="#e00000"/>
+        <stop offset="1" stop-color="#4d0000"/></linearGradient></defs>
+      ${[0,1,2,3].map(entaille).join("")}</svg>
     <div class="mot griffes-mot">${mot||""}</div></div>`;
 }
 const CSS=`
-.video-feu209{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}
+.video-feu209{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 62%;z-index:0;pointer-events:none;filter:saturate(1.12) contrast(1.05)}
+.foret209{position:absolute;inset:0;z-index:1;pointer-events:none}
+.foret209 svg{width:100%;height:100%;display:block}
+.foret209 path{fill:#02060f;opacity:.88}
+.carte-beige209{background:linear-gradient(160deg,#f7e8c3,#ecd9a8 60%,#e2c98d);color:#3a2410;
+  border:3px solid #8a6428;border-radius:22px;box-shadow:0 18px 50px #000c,inset 0 0 0 2px #fff8e1;
+  padding:20px 30px;text-shadow:none;position:relative}
+.carte-beige209::after{content:"🐺";position:absolute;top:-18px;right:-14px;width:52px;height:52px;
+  display:grid;place-items:center;font-size:26px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#e05252,#8f1414 70%);border:2px solid #6d0d0d;
+  box-shadow:0 6px 16px #000a;transform:rotate(10deg)}
 .griffes-scene{position:absolute;inset:0}
 .griffes-svg{position:absolute;inset:0;width:100%;height:100%}
 .griffes-svg .entaille{fill:url(#griffeGrad);opacity:0;transform-origin:85% 0;
-  filter:drop-shadow(0 0 14px rgba(255,30,10,.85)) drop-shadow(0 0 3px #fff2);
+  filter:drop-shadow(0 0 14px rgba(255,30,10,.85));
   animation:entaille209 .55s cubic-bezier(.16,1.4,.3,1) forwards}
+.griffes-svg .entaille-ombre{fill:#1a0000;opacity:0;transform:translate(.7vw,.9vh);
+  animation:entailleOmbre209 .55s cubic-bezier(.16,1.4,.3,1) forwards}
+.griffes-svg .entaille-coeur{fill:#ffd9c9;opacity:0;
+  animation:entailleCoeur209 .55s cubic-bezier(.16,1.4,.3,1) forwards}
+@keyframes entailleOmbre209{0%{opacity:0;clip-path:inset(0 0 100% 0)}35%{opacity:.75}100%{opacity:.75;clip-path:inset(0 0 0 0)}}
+@keyframes entailleCoeur209{0%{opacity:0;clip-path:inset(0 0 100% 0)}40%{opacity:.85}100%{opacity:.55;clip-path:inset(0 0 0 0)}}
 @keyframes entaille209{0%{opacity:0;clip-path:inset(0 0 100% 0);transform:translate(6vw,-4vh) scale(1.06)}
   35%{opacity:1}100%{opacity:.96;clip-path:inset(0 0 0 0);transform:translate(0,0) scale(1)}}
-.griffes-mot{position:absolute;left:0;right:0;bottom:9vh;text-align:center;
-  font:900 clamp(30px,7vw,72px) Georgia,serif;color:#fff3d6;
-  text-shadow:0 0 24px #d40000,0 4px 18px #000;animation:motMort209 .8s .35s ease-out both}
-@keyframes motMort209{from{opacity:0;transform:translateY(26px) scale(.92)}to{opacity:1;transform:none}}
+.griffes-mot{position:absolute;left:50%;transform:translateX(-50%);bottom:8vh;text-align:center;
+  width:max-content;max-width:92vw;
+  font:900 clamp(28px,6vw,64px) Georgia,serif;color:#5c0d0d;
+  background:linear-gradient(160deg,#f7e8c3,#ecd9a8 60%,#e2c98d);
+  border:3px solid #8a6428;border-radius:22px;padding:14px 34px;
+  box-shadow:0 18px 50px #000c,inset 0 0 0 2px #fff8e1;
+  animation:motMort209 .8s .35s ease-out both}
+@keyframes motMort209{from{opacity:0;transform:translate(-50%,26px) scale(.92)}to{opacity:1;transform:translate(-50%,0)}}
 body.tremble209{animation:tremble209 .55s ease-in-out}
 @keyframes tremble209{0%,100%{transform:translate(0)}18%{transform:translate(-9px,4px) rotate(-.4deg)}
   38%{transform:translate(8px,-3px) rotate(.4deg)}58%{transform:translate(-6px,-2px)}
@@ -99,7 +140,7 @@ function trembler(){
   document.body.classList.add("tremble209");
   setTimeout(()=>document.body.classList.remove("tremble209"),600);
 }
-const CREDITS="Vidéo feu : Mixkit (licence libre). Sons réels Wikimedia Commons : "+
+const CREDITS="Vidéo feu : Mixkit « Large campfire in the middle of nature » (usage personnel/éducatif). Sons réels Wikimedia Commons : "+
  "feu Glaneur de sons (CC BY 3.0), loups US Fish & Wildlife Service (domaine public), "+
  "oiseaux Martin Thurnherr (CC BY-SA), cloches Helge Klaus Rieder (CC0), chouette L. Shyamal, "+
  "applaudissements Amada44 (CC0), craquements stephan et tambour Bart Nagel (domaine public).";
