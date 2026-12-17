@@ -12,7 +12,7 @@ h2{font-size:28px;margin:34px 0 14px} .grid{display:grid;grid-template-columns:r
 a.btn,button{display:inline-block;margin:8px 4px 0;padding:13px 20px;border-radius:999px;border:0;background:#ffbe3d;color:#161616;font-weight:800;font-size:17px;text-decoration:none;cursor:pointer}
 a.btn.blue{background:#4f7bff;color:#fff}button{background:#2a3150;color:#fff}
 .url{word-break:break-all;color:#9fb0ff;font-size:14px;margin-top:12px}
-.admin{border-color:#ffbe3d;background:#241f16} .note{color:#ffd98a}
+.admin{border-color:#ffbe3d;background:#241f16} .note{color:#ffd98a} .adminBig{border:3px solid #ffbe3d;background:linear-gradient(160deg,#2a2113,#241f16)} .bigIcon{font-size:76px;line-height:1.1} .adminBig a.btn{display:block;margin:10px auto;max-width:340px}
 #pleinEcran{position:fixed;inset:0;background:#fff;color:#161616;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 #pleinEcran.ouvert{display:flex}
 #pleinEcran h2{font-size:clamp(34px,7vw,72px);margin:0;color:#161616}
@@ -71,6 +71,17 @@ footer{text-align:center;color:#8d96b8;padding:30px}
 </svg>
 
 <br><a class="btn" href="https://louskyfly.github.io/evenements-classe/dessine.html?vue=ecran">📺 Projeter le jeu</a><button onclick="copyLink(this,'https://louskyfly.github.io/evenements-classe/dessine.html?vue=ecran')">Copier le lien</button><div class="url">louskyfly.github.io/evenements-classe/dessine.html</div><p class="note">Ouvre d'abord l'écran de la salle : le dessinateur scanne ensuite le QR code affiché dessus.</p></section>
+<section class="card admin adminBig" id="admin-lou"><div class="bigIcon">🔐</div><h3>Admin lou</h3><p>Que pour toi, lou : tous tes accès d'animation au même endroit.</p>
+<a class="btn blue" href="https://louskyfly.github.io/coucou/blindtest/">🎵 Blindtest volume 1</a>
+<a class="btn blue" href="https://louskyfly.github.io/coucou/blindtest-2/">🎵 Blindtest volume 2 — nouveau</a>
+<a class="btn" href="https://louskyfly.github.io/evenements-classe/loup-garou.html?vue=animateur">🐺 Créer une partie Loup-Garou</a>
+<a class="btn" href="https://louskyfly.github.io/evenements-classe/loup-garou.html">🐺 Lien joueurs Loup-Garou</a>
+<a class="btn" href="https://louskyfly.github.io/evenements-classe/dessine.html?vue=ecran">🎨 Projeter Dessine</a>
+<a class="btn" href="https://louskyfly.github.io/capsule-209/gouter.html?v=1117">📸 Page goûter élèves</a>
+<a class="btn" href="https://louskyfly.github.io/capsule-209/">⏳ Capsule élèves</a>
+<a class="btn" href="https://louskyfly.github.io/capsule-209/lou.html">🗄️ Admin capsule et goûter</a>
+<a class="btn" href="https://louskyfly.github.io/capsule-209/lou.html?v=1802#reveal">✨ Reveal polaroids</a>
+<p class="note">Listes de titres et rôles secrets : jamais sur cette page.</p></section>
 </div>
 
 <h2>🎲 Mini-jeux rapides (1 heure, zéro prise de tête)</h2>
@@ -79,18 +90,6 @@ footer{text-align:center;color:#8d96b8;padding:30px}
 <section class="card"><h3>🎭 Devine le mot</h3><p>Un volontaire mime, son équipe devine. Le mot reste caché : lou appuie pour le voir en douce, puis lance 60 secondes.</p><p id="mot" style="font-size:28px;font-weight:800;color:#ffbe3d">Prêt ?</p><p id="chrono" style="font-size:44px;font-weight:800">60</p><button class="btn" onclick="nextMot()">Mot secret</button><button onclick="startChrono()">▶ 60 s</button></section>
 <section class="card"><h3>🚫 Le mot interdit</h3><p>Pendant tout le goûter, ce mot est interdit. Celui qui le dit a un mini-gage sympa : raconter une blague ou servir les boissons.</p><p id="interdit" style="font-size:34px;font-weight:800;color:#ff8fb3">—</p><button class="btn" onclick="nextInterdit()">Tirer le mot interdit</button></section>
 <section class="card"><h3>🎡 Roue des défis</h3><p>Des défis légers et sympas, en équipe ou en solo volontaire.</p><p id="defi" style="font-size:24px;font-weight:700;min-height:64px">Tourne la roue !</p><button class="btn" onclick="spin()">🎡 Tourner</button></section>
-</div>
-<h2>🔐 Pour lou seul</h2>
-<div class="grid">
-<section class="card admin"><h3>🗄️ Admin capsule et goûter</h3><p>Suivi des dépôts, QR du goûter, fermeture des envois et reveal en mur de polaroids.</p><a class="btn" href="https://louskyfly.github.io/capsule-209/lou.html">Ouvrir mon admin</a>
-<a class="btn" href="https://louskyfly.github.io/capsule-209/lou.html?v=1802#reveal" style="margin-left:8px">✨ Reveal polaroids — fin du goûter</a><div class="url">louskyfly.github.io/capsule-209/lou.html</div><p class="note">Ton code te sera demandé avant le reveal : les photos restent cachées jusqu’à ce que tu l’ouvres. Ne pas projeter cette partie devant la classe avant la fin.</p></section>
-<section class="card admin"><h3>🎤 Animer les blindtests</h3><p>Ouvre le blindtest sur l'ordinateur du vidéoprojecteur, monte le son, forme les équipes.</p><a class="btn blue" href="https://louskyfly.github.io/coucou/blindtest/">🎵 Blindtest volume 1</a>
-<a class="btn blue" href="https://louskyfly.github.io/coucou/blindtest-2/" style="margin-left:8px">🎵 Blindtest volume 2 — nouveau</a><div class="url">louskyfly.github.io/coucou/blindtest-2</div><p class="note">La liste des titres reste chez toi, elle n'est pas sur cette page.</p></section>
-<section class="card admin"><h3>🐺 Animer le Loup-Garou</h3><p>Crée la partie sur l'écran projeté, la classe scanne le QR et rejoint depuis les tablettes. Rôles répartis automatiquement selon le nombre de joueurs.</p><a class="btn" href="https://louskyfly.github.io/evenements-classe/loup-garou.html?vue=animateur">🐺 Créer une partie Loup-Garou</a>
-<a class="btn" href="https://louskyfly.github.io/evenements-classe/loup-garou.html" style="margin-left:8px">Lien joueurs</a><div class="url">louskyfly.github.io/evenements-classe/loup-garou.html</div><p class="note">Ne projette jamais les rôles : ils restent secrets sur les tablettes.</p></section>
-<section class="card admin"><h3>🎨 Animer Dessine, c'est gagné</h3><p>Écran de la salle à projeter, le dessinateur scanne le QR affiché dessus. Tu peux choisir le mot secret en douce.</p><a class="btn" href="https://louskyfly.github.io/evenements-classe/dessine.html?vue=ecran">📺 Projeter Dessine</a><div class="url">louskyfly.github.io/evenements-classe/dessine.html</div></section>
-<section class="card admin"><h3>📸 Goûter et capsule — liens élèves</h3><p>À montrer en QR plein écran depuis les cartes du haut, ou à copier pour la classe.</p><a class="btn" href="https://louskyfly.github.io/capsule-209/gouter.html?v=1117">📸 Page goûter élèves</a>
-<a class="btn" href="https://louskyfly.github.io/capsule-209/" style="margin-left:8px">⏳ Capsule élèves</a><div class="url">louskyfly.github.io/capsule-209/gouter.html</div></section>
 </div>
 </main><div id="pleinEcran" role="dialog" aria-label="QR code en plein écran"><h2 id="peTitre"></h2><div class="qrGrand" id="peQr"></div><div class="lien" id="peLien"></div><button onclick="fermerPleinEcran()">✕ Fermer (Échap)</button></div>
 <footer>Classe 209 — tout au même endroit.</footer>
