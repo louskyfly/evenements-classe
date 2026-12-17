@@ -138,14 +138,14 @@ function afficher(v){
      const role=nouveauxMorts.map(j=>j.nom+" était "+(ROLES[j.role]||j.role||"villageois")).join(" · ");
      $("mort").innerHTML=Media209.griffesHTML(esc(mot))+`<div class="role">${esc(role)}</div>`;
      $("mort").classList.add("on");Media209.trembler();
-     Media209.jouer("griffes");Media209.jouer("cloche",650);
+     Media209.jouer("griffes");
      clearTimeout(mortTimer);mortTimer=setTimeout(()=>$("mort").classList.remove("on"),5600);
    }
  }
  if(v.phase!=="salon")vivantsAvant=vivantsNow;
  if(v.phase!==phaseAvant){
    if(nuit&&!NUIT.includes(phaseAvant)){Media209.jouer("nuit");Media209.jouer("chouette",3500);}
-   if(v.phase==="annonce"&&NUIT.includes(phaseAvant)){Media209.jouer("matin");Media209.jouer("cloche",900);}
+   if(v.phase==="annonce"&&NUIT.includes(phaseAvant)){Media209.jouer("matin");}
    if(v.phase==="vote")Media209.jouer("vote");
    if(v.phase==="maire")Media209.jouer("cloche");
    phaseAvant=v.phase;}

@@ -12,7 +12,7 @@ const SONS={
   nuit:     {url:W+"8/87/Wolf_howls.ogg/Wolf_howls.ogg.mp3", vol:.45, max:9000},
   chouette: {url:W+"a/a4/Owlcall.ogg/Owlcall.ogg.mp3", vol:.4, max:8000},
   matin:    {url:W+"f/f4/Birds_singing_in_Fribourg_01.ogg/Birds_singing_in_Fribourg_01.ogg.mp3", vol:.5, max:9000},
-  cloche:   {url:W+"7/7a/Schruns-Kirchenglocken.ogg/Schruns-Kirchenglocken.ogg.mp3", vol:.5, max:6000},
+  cloche:   {url:W+"7/7a/Schruns-Kirchenglocken.ogg/Schruns-Kirchenglocken.ogg.mp3", vol:.5, gain:.16, max:2600}, /* fond discret, demande de lou */
   mort:     {url:W+"8/87/Wolf_howls.ogg/Wolf_howls.ogg.mp3", vol:.55, max:7000},
   griffes:  {url:W+"8/80/Bones_breaking_wood_fire_ice_crackling.ogg/Bones_breaking_wood_fire_ice_crackling.ogg.mp3", vol:.55, max:2600},
   victoire: {url:W+"3/32/Sound_Effects_-_Applause_after_a_concert.ogg/Sound_Effects_-_Applause_after_a_concert.ogg.mp3", vol:.5, max:7000},
@@ -23,7 +23,7 @@ function lecteur(nom){
   if(lecteurs[nom])return lecteurs[nom];
   const s=SONS[nom]; if(!s)return null;
   const a=new Audio(s.url); a.preload="auto"; a.loop=!!s.boucle;
-  a.volume=Math.min(1,volumeGlobal); /* volume du jeu ~50 % par défaut */
+  a.volume=Math.min(1,volumeGlobal*(s.gain||1)); /* volume du jeu ~50 % par défaut, gain par son si défini */
   lecteurs[nom]=a; return a;
 }
 /* iPad/iPhone : Safari n'autorise un son que s'il a été lancé pendant un toucher.
@@ -46,7 +46,7 @@ function activer(){
 function couper(){actif=false;Object.values(lecteurs).forEach(a=>{try{a.pause();}catch(e){}});}
 function estActif(){return actif;}
 function setVolume(v){volumeGlobal=Math.max(0,Math.min(1,v));
-  Object.values(lecteurs).forEach(a=>{a.volume=volumeGlobal;});}
+  Object.entries(lecteurs).forEach(([nom,a])=>{a.volume=Math.min(1,volumeGlobal*((SONS[nom]&&SONS[nom].gain)||1));});}
 function jouer(nom,delai){
   if(!actif)return; const a=lecteur(nom); if(!a)return;
   const go=()=>{if(!actif)return;try{if(!a.loop)a.currentTime=0;a.play().catch(()=>{});

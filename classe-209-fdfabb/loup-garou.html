@@ -730,7 +730,7 @@ function jouerSon(type,delai){delai=delai||0;
   else if(type==="nuit"){ton(392,0,.5,"sine",.06);ton(330,.35,.6,"sine",.06);ton(262,.75,.9,"triangle",.07);}
   else if(type==="victoire"){ton(523,0,.2,"triangle",.08);ton(659,.18,.2,"triangle",.08);ton(784,.36,.45,"triangle",.09);}
   else if(type==="ping"){ton(1319,0,.22,"sine",.1);ton(1760,.1,.28,"sine",.07);}
-  else if(type==="cloche"){ton(1047,0,.7,"sine",.1);ton(1568,0,.5,"sine",.05);ton(2093,0,.35,"sine",.03);}
+  else if(type==="cloche"){ton(1047,0,.7,"sine",.018);ton(1568,0,.5,"sine",.009);ton(2093,0,.35,"sine",.005);}
   else if(type==="fanfare"){ton(523,0,.16,"square",.05);ton(523,.18,.16,"square",.05);ton(523,.36,.16,"square",.05);ton(659,.54,.5,"square",.06);}
   else if(type==="applaudissements"){for(let i=0;i<14;i++)ton(900+Math.random()*700,i*.09,.07,"triangle",.06);}
   else if(type==="minuteur"){ton(880,0,.18,"sine",.09);ton(880,.25,.18,"sine",.09);ton(1319,.5,.4,"sine",.09);}
