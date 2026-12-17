@@ -108,7 +108,7 @@ a{color:#7a1f1f}
 @keyframes tombe209{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
 @media (prefers-reduced-motion:reduce){#flash209.on{animation:none;opacity:.55}.confetti209{display:none}}
 </style></head><body>
-<button type="button" aria-label="Terminer" onclick="document.getElementById('ecranFin209').style.display='grid'" style="position:fixed;top:10px;left:10px;z-index:99999;display:inline-block;padding:10px 16px;border-radius:999px;background:#161616;color:#fff;border:2px solid #ffbe3d;font:800 15px system-ui,sans-serif;cursor:pointer">✕ Terminer</button><div id="ecranFin209" style="display:none;position:fixed;inset:0;z-index:100000;background:#10131f;color:#fff;place-items:center;text-align:center;padding:24px;font-family:system-ui,sans-serif"><main><div style="font-size:72px">🎉</div><h1 style="font-size:40px;margin:10px 0">Merci !</h1><p style="color:#c9d1ff;font-size:20px">Attends lou pour la suite.</p></main></div>
+<button type="button" aria-label="Terminer" onclick="document.getElementById('ecranFin209').style.display='grid'" style="position:fixed;top:10px;left:10px;z-index:99999;display:inline-block;padding:10px 16px;border-radius:999px;background:#161616;color:#fff;border:2px solid #ffbe3d;font:800 15px system-ui,sans-serif;cursor:pointer">✕ Terminer</button><div id="ecranFin209" style="display:none;position:fixed;inset:0;z-index:100000;background:#10131f;color:#fff;place-items:center;text-align:center;padding:24px;font-family:system-ui,sans-serif"><main><div style="font-size:72px">🎉</div><h1 style="font-size:40px;margin:10px 0">Merci !</h1><p style="color:#c9d1ff;font-size:20px">Attends lou pour la suite.</p><p><button type="button" onclick="document.getElementById('ecranFin209').style.display='none'" style="padding:14px 22px;border-radius:999px;background:#ffbe3d;color:#161616;border:0;font:800 17px system-ui,sans-serif;cursor:pointer">↩️ Revenir à l'activité</button></p><p style="color:#8b93b8;font-size:15px">Fermer ne bloque pas ton lien : tu peux revenir quand tu veux.</p></main></div>
 <div class="wrap">
 <div class="seal" aria-hidden="true">🐺</div><h1>Loup-Garou</h1>
 <p class="sub">~ Village de la classe 209, par une nuit de pleine lune ~<br>Chacun sur sa tablette, rôles secrets</p>
@@ -167,7 +167,7 @@ function nouvelEtat(code){return{code:code,phase:"salon",nuit:0,joueurs:[],annon
   votes:{},choixLoups:{},victime:null,sauvee:false,poison:null,potions:{sauver:true,poison:true},
   voyanteVue:null,gardienChoix:null,dernierProtege:null,corbeauChoix:null,corbeauCible:null,
   renardChoix:null,renardResultat:null,chevalierEnAttente:false,
-  fileAttente:[],enAttente:null,rolesActives:{},voirRoles:false,historique:[],effets:effetsDefaut()};}
+  fileAttente:[],enAttente:null,rolesActives:{},voirRoles:false,historique:[],entreesBloquees:false,effets:effetsDefaut()};}
 /* Petits contrôles iPad de l'animateur : effets d'état + commandes ponctuelles.
    Les commandes privées ne partent que dans la vue du joueur ciblé. */
 function effetsDefaut(){return{volume:50,silence:false,figeTous:false,minuteurFin:null,
@@ -216,6 +216,9 @@ function hostTirerAuSort(S,rng){const pool=vivants(S).length?vivants(S):particip
   assurerEffets(S).dernierTirage=j.id;
   effetJoueur(S,j.id).flash="or";hostCommande(S,j.id,"son",{son:"fanfare"});
   journal(S,"🎲 Joueur tiré au sort : "+j.nom);return j;}
+function hostBloquerEntrees(S,val){S.entreesBloquees=!!val;
+  journal(S,val?"🔒 Animateur : lien bloqué (nouvelles entrées refusées)":"🔓 Animateur : lien débloqué");
+  return true;}
 function journal(S,txt){if(!Array.isArray(S.historique))S.historique=[];
   S.historique.push({t:Date.now(),nuit:S.nuit,phase:S.phase,txt:txt});
   if(S.historique.length>200)S.historique=S.historique.slice(-200);}
@@ -239,6 +242,9 @@ function rejoindre(S,msg,now){
     if(memes.length===1&&now-(memes[0].dernierVu||0)>10000){
       memes[0].id=msg.id;memes[0].dernierVu=now;return memes[0];}
   }
+  /* Lien bloqué par lou : les NOUVEAUX sont refusés proprement, les joueurs
+     déjà dans la partie (ci-dessus) reviennent toujours, même bloqué. */
+  if(S.entreesBloquees)return "bloque";
   /* Doublon de prénom : suffixe « Lucas 2 », « Lucas 3 »… */
   let nomAffiche=nom,k=2;
   while(S.joueurs.some(x=>cleNom(x.nom)===cleNom(nomAffiche))){nomAffiche=nom+" "+k;k++;}
@@ -531,7 +537,7 @@ function joueurPublic(S,j){
   return{id:j.id,nom:j.nom,etat:j.etat,maire:S.maireId===j.id,
     vivant:j.etat==="vivant"?true:(j.etat==="elimine"?false:null),
     role:(j.etat==="elimine"||fini||j.idiotRevele)?j.role:null};}
-function vuePublique(S){return{phase:S.phase,nuit:S.nuit,annonce:S.annonce,detail:S.detail,
+function vuePublique(S){return{phase:S.phase,nuit:S.nuit,annonce:S.annonce,detail:S.detail,entreesBloquees:!!S.entreesBloquees,
   gagnant:S.gagnant,joueurs:S.joueurs.map(j=>joueurPublic(S,j)),
   votesRecus:Object.keys(S.votes).length,vivants:vivants(S).length,
   corbeauCible:S.corbeauCible?((joueur(S,S.corbeauCible)||{}).nom||null):null};}
@@ -870,6 +876,8 @@ function panneauAdmin(){
   const histo=(H.historique||[]).slice(-40).reverse().map(e=>
     `<div>${new Date(e.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})} · nuit ${e.nuit} · ${esc(e.txt)}</div>`).join("")||"Rien pour l'instant.";
   return `<div class="card admin"><h2>🎛️ Contrôles animateur (que pour toi, ne pas projeter)</h2>
+  <p class="center"><b>${H.entreesBloquees?"🔴 Lien BLOQUÉ : les nouveaux élèves ne peuvent pas rejoindre (ceux déjà là restent).":"🟢 Lien ouvert : les élèves peuvent rejoindre avec le QR."}</b><br>
+   <button class="${H.entreesBloquees?"":"danger"}" onclick="hostAct(()=>hostBloquerEntrees(H,${H.entreesBloquees?"false":"true"}))">${H.entreesBloquees?"🔓 Débloquer le lien":"🔒 Bloquer le lien"}</button></p>
   <p class="center">
    <button onclick="if(confirm('Passer à la nuit suivante ?'))hostAct(()=>hostPasserNuit(H))">🌙 Passer la nuit</button>
    <button onclick="if(confirm('Passer au jour ? La nuit sera résolue (morts appliqués).'))hostAct(()=>hostPasserJour(H))">☀️ Passer le jour</button>
@@ -945,6 +953,7 @@ function initHost(){
   connecter(["lg209/"+code+"/up"],(t,m)=>{
     if(!m||!m.mid||vus.has(m.mid))return;vus.add(m.mid);if(vus.size>8000)vus.clear();
     if(m.type==="rejoindre"){const avant=H.joueurs.length;const j=rejoindre(H,m);
+      if(j==="bloque"){publier("lg209/"+H.code+"/p/"+m.id,{etat:"bloque",phase:H.phase,joueurs:[]});return;}
       if(j&&(H.joueurs.length!==avant))maj();else if(j){diffuser();}
       return;}
     if(m.type==="main"){if(hostMain(H,m.id,!!m.leve))maj();return;}
@@ -999,6 +1008,13 @@ function rendreJoueur(){boutonMuet();
     <p><input id="code" placeholder="Code de la partie" value="${esc(code)}" maxlength="8" autocomplete="off" style="text-transform:uppercase"></p>
     <p><button class="gros" onclick="entrer()">▶️ Entrer dans la partie</button></p>
     <p class="small">Scanne le QR code de l'animateur : le code se remplit tout seul. Il te reste juste ton prénom !</p></div>`;
+    return;
+  }
+  if(v&&(v.etat==="bloque"||(v.etat==="pas_inscrit"&&v.entreesBloquees))){
+    $("app").innerHTML=`<div class="card center"><div class="moon">🔒</div>
+    <div class="etat">Activité fermée par lou</div>
+    <p>Attends, ${esc(P.nom)} : lou rouvrira le lien quand ce sera le moment. Reste sur cette page, tu entreras tout seul dès que ce sera débloqué.</p>
+    <p><button class="ghost" onclick="changerJoueur()">Ce n'est pas moi / changer de prénom</button></p></div>`;
     return;
   }
   if(!v||v.etat==="pas_inscrit"){
