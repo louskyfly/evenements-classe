@@ -66,7 +66,7 @@ function griffesHTML(mot){
   /* Vraies griffures : 4 entailles diagonales effilées, extrémités en triangle pointu
      aux deux bouts, bords déchirés en dents, cœur lumineux. */
   function entaille(i){
-    const x0=88-i*15, y0=-5-i*2, x1=50-i*15, y1=103, N=14, gauche=[], droite=[];
+    const x0=84-i*14, y0=3+i, x1=48-i*14, y1=95, N=14, gauche=[], droite=[];
     for(let k=0;k<=N;k++){
       const t=k/N, cx=x0+(x1-x0)*t+Math.sin(t*Math.PI)*-4, cy=y0+(y1-y0)*t;
       const demi=3.1*Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,t))),0.65);
@@ -103,7 +103,7 @@ const CSS=`
   background:radial-gradient(circle at 35% 30%,#e05252,#8f1414 70%);border:2px solid #6d0d0d;
   box-shadow:0 6px 16px #000a;transform:rotate(10deg)}
 .griffes-scene{position:absolute;inset:0}
-.griffes-svg{position:absolute;inset:0;width:100%;height:100%}
+.griffes-svg{position:absolute;inset:7% 9%;width:82%;height:86%;overflow:visible}
 .griffes-svg .entaille{fill:url(#griffeGrad);opacity:0;transform-origin:85% 0;
   filter:drop-shadow(0 0 14px rgba(255,30,10,.85));
   animation:entaille209 .55s cubic-bezier(.16,1.4,.3,1) forwards}
