@@ -50,6 +50,34 @@ label.rolecase{display:inline-block;background:#e8cf96;border:1.5px solid #8a642
 label.rolecase input{width:auto;font-size:16px;padding:0}
 a{color:#7a1f1f}
 .sortir{position:fixed;top:10px;left:10px;z-index:99999;display:inline-block;padding:10px 16px;border-radius:999px;background:#161616;color:#fff;border:2px solid #ffbe3d;font:800 15px system-ui,-apple-system,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+
+/* Animations village (légères, jamais bloquantes) */
+#fx{position:fixed;inset:0;z-index:999;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#fx .scene{text-align:center;animation:fxIn .35s ease-out both}
+#fx .grand{font-size:clamp(70px,18vw,150px);line-height:1;filter:drop-shadow(0 10px 24px #0009)}
+#fx .mot{font-size:clamp(24px,6vw,44px);font-weight:900;color:#fff3d6;text-shadow:0 3px 14px #000;margin-top:8px}
+#fx.griffes{background:radial-gradient(circle,transparent 35%,#300000b8 100%);animation:fxShake .5s ease-in-out}
+#fx.griffes svg{width:min(92vw,720px);height:auto}
+#fx.griffes path{fill:none;stroke:#c81e1e;stroke-width:13;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;filter:drop-shadow(0 0 10px #ff2a2a);animation:griffe .65s ease-out forwards}
+#fx.griffes path:nth-child(2){animation-delay:.12s}#fx.griffes path:nth-child(3){animation-delay:.24s}
+#fx.aube{background:linear-gradient(#1b2340cc,#ffb34755 70%,transparent)}
+#fx.aube .grand{animation:soleil 1.5s ease-out both}
+#fx.vote .grand{animation:tampon .55s ease-in both}
+#fx.sorciere .grand{animation:bulle 1.2s ease-in-out infinite}
+#fx.chasseur .grand{animation:fleche .8s ease-out both}
+#fx.victoire{background:radial-gradient(circle,#ffbe3d33,transparent 65%)}
+#fx.victoire .grand{animation:sceau 1s ease-out both}
+#fx.role .scene{animation:retourne .8s ease-out both}
+@keyframes fxIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+@keyframes griffe{to{stroke-dashoffset:0}}
+@keyframes fxShake{0%,100%{transform:translate(0)}25%{transform:translate(-7px,3px)}55%{transform:translate(6px,-3px)}}
+@keyframes soleil{from{transform:translateY(90px) scale(.7);opacity:.2}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes tampon{0%{transform:scale(2.4) rotate(-14deg);opacity:0}60%{transform:scale(.92) rotate(-6deg);opacity:1}100%{transform:scale(1) rotate(-6deg)}}
+@keyframes bulle{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(5deg)}}
+@keyframes fleche{from{transform:translateX(-45vw) rotate(-8deg);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes sceau{0%{transform:scale(2.2) rotate(12deg);opacity:0}55%{transform:scale(.9)}100%{transform:scale(1)}}
+@keyframes retourne{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:rotateY(0) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#fx *{animation:none!important}#fx.griffes path{stroke-dashoffset:0}}
 </style></head><body>
 <a class="sortir" href="./" aria-label="Sortir et revenir à la page des élèves">← Sortir</a>
 <div class="wrap">
@@ -521,7 +549,40 @@ function hostRejouer(){retourSalon(H);if(!demarrer(H)){}maj();}
 function hostRetourSalon(){retourSalon(H);maj();}
 function hostRoleActif(role,actif){H.rolesActives[role]=actif;sauverH();rendreHost();}
 function hostDesignerMaire(id){if(designerMaire(H,id))maj();}
-function rendreHost(){
+
+/* Petites animations : overlay non bloquant, dédupliqué par signature d'état. */
+let fxSig="",fxTimer=null;
+function jouerFx(type,emoji,mot){
+  let fx=document.getElementById("fx");
+  if(!fx){fx=document.createElement("div");fx.id="fx";fx.setAttribute("aria-hidden","true");document.body.appendChild(fx);}
+  fx.className=type;
+  fx.innerHTML=type==="griffes"
+    ?`<div class="scene"><svg viewBox="0 0 600 420"><path d="M90 30 C180 150 240 280 300 400"/><path d="M240 10 C320 140 380 270 440 390"/><path d="M390 20 C460 140 510 260 560 370"/></svg><div class="mot">${esc(mot)}</div></div>`
+    :`<div class="scene"><div class="grand">${emoji}</div><div class="mot">${esc(mot)}</div></div>`;
+  clearTimeout(fxTimer);fxTimer=setTimeout(()=>{fx.className="";fx.innerHTML="";},1700);
+}
+function detecterAnimations(v){
+  if(!v||!v.phase)return;
+  const morts=(v.joueurs||[]).filter(j=>j.etat==="elimine").map(j=>j.id).sort().join(",");
+  const sig=[v.phase,v.nuit||0,morts,v.annonce||"",v.gagnant||"",v.role||""].join("|");
+  if(sig===fxSig)return;
+  const avant=fxSig;fxSig=sig;
+  if(!avant)return; /* pas d'animation au premier affichage / à la reconnexion */
+  const mortsAvant=new Set((avant.split("|")[2]||"").split(",").filter(Boolean));
+  const nouveauxMorts=morts.split(",").filter(id=>id&&!mortsAvant.has(id));
+  if(v.phase==="fin"&&v.gagnant)return jouerFx("victoire","🏆","Victoire !");
+  if(nouveauxMorts.length){
+    if(v.phase==="chasseur")return jouerFx("chasseur","🏹","Le chasseur tire !");
+    if((v.annonce||"").includes("vote"))return jouerFx("vote","🗳️","Le village a voté…");
+    return jouerFx("griffes","","Les loups ont frappé…");
+  }
+  if(v.phase==="annonce"&&(v.annonce||"").includes("réveille"))return jouerFx("aube","☀️","Le village se réveille");
+  if(v.phase==="vote")return jouerFx("vote","🗳️","À vos votes !");
+  if(v.phase==="sorciere")return jouerFx("sorciere","🧪","La sorcière prépare ses potions…");
+  if(v.phase==="chasseur")return jouerFx("chasseur","🏹","Le chasseur va tirer…");
+  if(v.role&&!avant.split("|")[5])return jouerFx("role","🔒","Ton rôle est scellé");
+}
+function rendreHost(){detecterAnimations(vuePublique(H));
   const lien=location.origin+location.pathname+"?partie="+H.code;
   const salon=H.joueurs.filter(j=>j.etat==="attente");
   const spectateurs=H.joueurs.filter(j=>j.etat==="spectateur");
@@ -618,7 +679,7 @@ function attente(emoji,texte){return `<div class="card center"><div class="moon"
 function chipsJoueurs(v){return `<div class="chips">${(v.joueurs||[]).filter(j=>j.etat!=="spectateur").map(j=>
   `<span class="chip ${j.etat==="elimine"?"dead":""} ${j.maire?"maire":""}">${j.maire?"🎖️ ":""}${esc(j.nom)}${j.role?" · "+ROLES[j.role].nom:""}</span>`).join("")}</div>`;}
 function rendreJoueur(){
-  const v=P.vue;
+  const v=P.vue;if(v)detecterAnimations(v);
   if(!P.connecte){
     $("app").innerHTML=`<div class="card center"><div class="etat">Entrer dans la partie</div>
     <p><input id="nom" placeholder="Ton prénom" value="${esc(P.nom)}" maxlength="24" autocomplete="off"></p>

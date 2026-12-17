@@ -22,9 +22,9 @@ a.btn.blue{background:#4f7bff;color:#fff}button{background:#2a3150;color:#fff}
 #pleinEcran button{background:#161616;color:#fff}
 footer{text-align:center;color:#8d96b8;padding:30px}
 </style></head><body>
-<header><h1>🎉 Événements classe 209</h1><p>Scanne un QR code avec ta tablette, ou appuie sur le bouton.</p></header>
+<header><h1>🎉 Événements classe 209</h1><p>Toutes les activités de la 209 au même endroit : souvenirs, capsule et jeux en classe.</p></header>
 <main>
-<h2>📱 Pour les élèves</h2>
+<h2>📸 Souvenirs de la classe</h2>
 <div class="grid">
 <section class="card"><h3>📸 Goûter 209</h3><p>Photos et petites vidéos du goûter, en polaroids, scellées dans la capsule.</p>
 <svg class="qr" role="img" aria-label="QR code" xmlns="http://www.w3.org/2000/svg" version="1.1" width="400" height="400" viewBox="0 0 29 29">
@@ -48,7 +48,7 @@ footer{text-align:center;color:#8d96b8;padding:30px}
 	</g>
 </svg>
 <br><a class="btn" href="https://louskyfly.github.io/capsule-209/">Ouvrir la capsule</a><button onclick="copyLink(this,'https://louskyfly.github.io/capsule-209/')">Copier le lien</button><div class="url">louskyfly.github.io/capsule-209</div></section>
-<section class="card"><h3>🎵 Blindtest</h3><p>Le jeu musical à projeter au vidéoprojecteur, animé par lou.</p>
+</div><h2>🎲 Jeux en classe</h2><div class="grid"><section class="card"><h3>🎵 Blindtest</h3><p>Le jeu musical à projeter au vidéoprojecteur, animé par lou.</p>
 <svg class="qr" role="img" aria-label="QR code" xmlns="http://www.w3.org/2000/svg" version="1.1" width="400" height="400" viewBox="0 0 29 29">
 	<!-- Created with https://api.qrserver.com (QR Code API, see goQR.me/api for information) -->
 	<title>QR Code</title>
@@ -65,30 +65,11 @@ footer{text-align:center;color:#8d96b8;padding:30px}
 <section class="card"><h3>🐺 Loup-Garou</h3><p>Scanne le QR code affiché par l'animateur, écris ton prénom, et joue. Ton rôle reste secret sur ta tablette.</p><br><a class="btn" href="loup-garou.html">Rejoindre une partie</a><div class="url">Code de partie donné par l'animateur</div></section>
 </div>
 
-<h2>🎲 Mini-jeux rapides (1 heure, zéro prise de tête)</h2>
-<div class="grid">
-<section class="card"><h3>🤔 Tu préfères ?</h3><p id="pref">Appuie pour tirer un dilemme, la classe vote à main levée.</p><button class="btn" onclick="nextPref()">Nouveau dilemme</button><br><button onclick="vote(0)">Choix A : <span id="va">0</span></button><button onclick="vote(1)">Choix B : <span id="vb">0</span></button></section>
-<section class="card"><h3>🎭 Devine le mot</h3><p>Un volontaire mime, son équipe devine. Le mot reste caché : lou appuie pour le voir en douce, puis lance 60 secondes.</p><p id="mot" style="font-size:28px;font-weight:800;color:#ffbe3d">Prêt ?</p><p id="chrono" style="font-size:44px;font-weight:800">60</p><button class="btn" onclick="nextMot()">Mot secret</button><button onclick="startChrono()">▶ 60 s</button></section>
-<section class="card"><h3>🚫 Le mot interdit</h3><p>Pendant tout le goûter, ce mot est interdit. Celui qui le dit a un mini-gage sympa : raconter une blague ou servir les boissons.</p><p id="interdit" style="font-size:34px;font-weight:800;color:#ff8fb3">—</p><button class="btn" onclick="nextInterdit()">Tirer le mot interdit</button></section>
-<section class="card"><h3>🎡 Roue des défis</h3><p>Des défis légers et sympas, en équipe ou en solo volontaire.</p><p id="defi" style="font-size:24px;font-weight:700;min-height:64px">Tourne la roue !</p><button class="btn" onclick="spin()">🎡 Tourner</button></section>
-</div>
 </main><div id="pleinEcran" role="dialog" aria-label="QR code en plein écran"><h2 id="peTitre"></h2><div class="qrGrand" id="peQr"></div><div class="lien" id="peLien"></div><button onclick="fermerPleinEcran()">✕ Fermer (Échap)</button></div>
 <footer>Classe 209 — tout au même endroit.</footer>
 <script>
 async function copyLink(btn,url){try{await navigator.clipboard.writeText(url);btn.textContent='Lien copié ✓';setTimeout(()=>btn.textContent='Copier le lien',1800)}catch(e){prompt('Copie ce lien :',url)}}
 
-const PREFS=[["Toujours arriver 10 minutes en avance","Toujours arriver 10 minutes en retard"],["Pouvoir voler","Être invisible"],["Vivre sans musique","Vivre sans films ni séries"],["Manger des pâtes tous les jours","Ne plus jamais manger de pâtes"],["Parler toutes les langues","Parler aux animaux"],["Voyager dans le passé","Voyager dans le futur"],["Toujours chanter au lieu de parler","Toujours danser au lieu de marcher"],["Avoir un dragon apprivoisé","Avoir une licorne apprivoisée"],["Vivre à la plage","Vivre à la montagne"],["Ne plus jamais avoir froid","Ne plus jamais avoir chaud"],["Savoir jouer de tous les instruments","Connaître toutes les capitales"],["Un goûter géant chaque semaine","Une sortie de classe chaque mois"]];
-let pi=-1,votes=[0,0];
-function nextPref(){pi=(pi+1)%PREFS.length;votes=[0,0];va.textContent=0;vb.textContent=0;pref.innerHTML='<b>A.</b> '+PREFS[pi][0]+'<br><br><b>B.</b> '+PREFS[pi][1];}
-function vote(i){votes[i]++;va.textContent=votes[0];vb.textContent=votes[1];}
-const MOTS=["un kangourou","faire du ski","un DJ","manger des spaghettis","un robot qui danse","se brosser les dents","un pingouin","jouer au foot","un magicien","prendre une photo","un chef cuisinier","faire du surf","un chat qui dort","jouer de la guitare","un astronaute"];
-let mi=-1,timer=null;
-function nextMot(){mi=(mi+1)%MOTS.length;mot.textContent='🤫 '+MOTS[mi];chrono.textContent=60;}
-function startChrono(){clearInterval(timer);let s=60;chrono.textContent=s;timer=setInterval(()=>{s--;chrono.textContent=Math.max(s,0);if(s<=0){clearInterval(timer);chrono.textContent='⏰ Temps !';}},1000);}
-const INTERDITS=["genre","en fait","du coup","voilà","truc","machin","grave","trop bien"];
-function nextInterdit(){interdit.textContent='« '+INTERDITS[Math.floor(Math.random()*INTERDITS.length)]+' »';}
-const DEFIS=["Fais deviner un animal en mime en 30 secondes","Chante le refrain d'une chanson que tout le monde connaît","Fais un compliment à ton voisin de table","Équilibre une cuillère sur ton nez 10 secondes","Raconte ta meilleure blague","Fais la statue pendant 20 secondes sans rire","Imite un présentateur météo","Fais deviner un sport en mime","Dis l'alphabet à l'envers le plus loin possible","Fais un dessin les yeux fermés, la classe devine"];
-function spin(){let n=0;const iv=setInterval(()=>{defi.textContent=DEFIS[Math.floor(Math.random()*DEFIS.length)];if(++n>12)clearInterval(iv);},90);}
 
 function ouvrirPleinEcran(titre,lien,svg){
   document.getElementById('peTitre').textContent=titre;
