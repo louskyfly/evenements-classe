@@ -60,7 +60,7 @@ a{color:#7a1f1f}
 #fx.griffes svg{width:min(92vw,720px);height:auto}
 #fx.griffes path{fill:none;stroke:#c81e1e;stroke-width:13;stroke-linecap:round;stroke-dasharray:900;stroke-dashoffset:900;filter:drop-shadow(0 0 10px #ff2a2a);animation:griffe .65s ease-out forwards}
 #fx.griffes path:nth-child(2){animation-delay:.12s}#fx.griffes path:nth-child(3){animation-delay:.24s}
-#fx.aube{background:linear-gradient(#1b2340cc,#ffb34755 70%,transparent)}
+#fx.aube{background:linear-gradient(rgba(27,35,64,.85),rgba(255,179,71,.45) 70%,transparent);transition:opacity .6s}
 #fx.aube .grand{animation:soleil 1.5s ease-out both}
 #fx.vote .grand{animation:tampon .55s ease-in both}
 #fx.sorciere .grand{animation:bulle 1.2s ease-in-out infinite}
@@ -77,9 +77,9 @@ a{color:#7a1f1f}
 @keyframes fleche{from{transform:translateX(-45vw) rotate(-8deg);opacity:0}to{transform:translateX(0);opacity:1}}
 @keyframes sceau{0%{transform:scale(2.2) rotate(12deg);opacity:0}55%{transform:scale(.9)}100%{transform:scale(1)}}
 @keyframes retourne{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:rotateY(0) scale(1);opacity:1}}
-@media (prefers-reduced-motion:reduce){#fx *{animation:none!important}#fx.griffes path{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){#fx .scene{animation:none!important}}
 
-#fx.nuit{background:linear-gradient(#0b1026cc,#1b234099 70%,transparent)}
+#fx.nuit{background:linear-gradient(rgba(4,6,26,.88),rgba(27,35,64,.65) 70%,transparent)}
 #fx.nuit .grand{animation:lune 1.5s ease-out both}
 @keyframes lune{from{transform:translateY(70px) scale(.7);opacity:.2}to{transform:translateY(0) scale(1);opacity:1}}
 #muet{position:fixed;right:12px;bottom:12px;z-index:1000;border-radius:999px;padding:10px 14px;font-weight:800}
@@ -108,7 +108,6 @@ a{color:#7a1f1f}
 @keyframes tombe209{to{transform:translateY(110vh) rotate(720deg);opacity:.9}}
 @media (prefers-reduced-motion:reduce){#flash209.on{animation:none;opacity:.55}.confetti209{display:none}}
 </style></head><body>
-<button type="button" aria-label="Terminer" onclick="document.getElementById('ecranFin209').style.display='grid'" style="position:fixed;top:10px;left:10px;z-index:99999;display:inline-block;padding:10px 16px;border-radius:999px;background:#161616;color:#fff;border:2px solid #ffbe3d;font:800 15px system-ui,sans-serif;cursor:pointer">✕ Terminer</button><div id="ecranFin209" style="display:none;position:fixed;inset:0;z-index:100000;background:#10131f;color:#fff;place-items:center;text-align:center;padding:24px;font-family:system-ui,sans-serif"><main><div style="font-size:72px">🎉</div><h1 style="font-size:40px;margin:10px 0">Merci !</h1><p style="color:#c9d1ff;font-size:20px">Attends lou pour la suite.</p><p><button type="button" onclick="document.getElementById('ecranFin209').style.display='none'" style="padding:14px 22px;border-radius:999px;background:#ffbe3d;color:#161616;border:0;font:800 17px system-ui,sans-serif;cursor:pointer">↩️ Revenir à l'activité</button></p><p style="color:#8b93b8;font-size:15px">Fermer ne bloque pas ton lien : tu peux revenir quand tu veux.</p></main></div>
 <div class="wrap">
 <div class="seal" aria-hidden="true">🐺</div><h1>Loup-Garou</h1>
 <p class="sub">~ Village de la classe 209, par une nuit de pleine lune ~<br>Chacun sur sa tablette, rôles secrets</p>
@@ -116,6 +115,7 @@ a{color:#7a1f1f}
 </div>
 <script src="../vendor/mqtt.min.js"></script>
 <script src="../vendor/qrcode.min.js"></script>
+<script src="media209.js"></script>
 <script>
 "use strict";
 /* ================= LOGIQUE PURE (testable sous Node) ================= */
@@ -683,10 +683,12 @@ function jouerFx(type,emoji,mot){
   let fx=document.getElementById("fx");
   if(!fx){fx=document.createElement("div");fx.id="fx";fx.setAttribute("aria-hidden","true");document.body.appendChild(fx);}
   fx.className=type;
-  fx.innerHTML=type==="griffes"
-    ?`<div class="scene"><svg viewBox="0 0 600 420"><path d="M90 30 C180 150 240 280 300 400"/><path d="M240 10 C320 140 380 270 440 390"/><path d="M390 20 C460 140 510 260 560 370"/></svg><div class="mot">${esc(mot)}</div></div>`
+  if(window.Media209)Media209.installerCSS();
+  fx.innerHTML=type==="griffes"&&window.Media209
+    ?Media209.griffesHTML(esc(mot))
     :`<div class="scene"><div class="grand">${emoji}</div><div class="mot">${esc(mot)}</div></div>`;
-  clearTimeout(fxTimer);fxTimer=setTimeout(()=>{fx.className="";fx.innerHTML="";},1700);
+  if(type==="griffes"&&window.Media209){Media209.trembler();}
+  clearTimeout(fxTimer);fxTimer=setTimeout(()=>{fx.className="";fx.innerHTML="";},type==="griffes"?2600:1900);
 }
 
 /* Sons générés (WebAudio), gain maître à environ 50 %, débloqués au premier toucher.
@@ -714,7 +716,15 @@ function ton(freq,debut,duree,type,vol){
   g.gain.exponentialRampToValueAtTime(0.0001,t0+duree);
   o.connect(g).connect(gainMaitre||audioCtx.destination);o.start(t0);o.stop(t0+duree+0.05);}catch(e){}}
 function jouerSon(type,delai){delai=delai||0;
-  if(muet)return;debloquerAudio();if(!audioCtx)return;
+  if(muet)return;debloquerAudio();
+  /* Vrais enregistrements libres (Media209) quand ils existent. */
+  const REELS={mort:"mort",matin:"matin",nuit:"nuit",victoire:"victoire",cloche:"cloche",griffes:"griffes",vote:"vote"};
+  if(window.Media209&&REELS[type]){
+    Media209.activer();Media209.setVolume(volumeJeu/100);
+    Media209.jouer(REELS[type],delai*1000);
+    if(type==="mort")Media209.jouer("griffes",delai*1000);
+    return;}
+  if(!audioCtx)return;
   if(type==="mort"){ton(320,delai,.5,"sawtooth",.05);ton(210,delai+.12,.6,"sawtooth",.05);ton(120,delai+.3,.8,"triangle",.09);}
   else if(type==="matin"){ton(660,0,.18,"sine",.07);ton(880,.16,.18,"sine",.07);ton(1175,.32,.3,"sine",.07);ton(1568,.5,.22,"sine",.04);}
   else if(type==="nuit"){ton(392,0,.5,"sine",.06);ton(330,.35,.6,"sine",.06);ton(262,.75,.9,"triangle",.07);}
@@ -743,7 +753,7 @@ function detecterAnimations(v){
     jouerSon("matin");
     if(v.moi&&nouveauxMorts.includes(v.moi)&&!sonsMortJoues.has((v.nuit||0)+":"+v.moi)){
       sonsMortJoues.add((v.nuit||0)+":"+v.moi);jouerSon("mort",0.8);}
-    if(nouveauxMorts.length)return jouerFx("griffes","","Les loups ont frappé…");
+    if(nouveauxMorts.length){jouerSon("griffes",0.15);return jouerFx("griffes","","Les loups ont frappé…");}
     return jouerFx("aube","☀️","Le village se réveille");
   }
   if(v.phase==="fin"&&v.gagnant){jouerSon("victoire");return jouerFx("victoire","🏆","Victoire !");}
@@ -785,6 +795,7 @@ function appliquerEffets(v){
   if(!v||!v.effets)return;const e=v.effets;
   volumeJeu=bornerVolume(e.volume);
   if(gainMaitre)gainMaitre.gain.value=volumeJeu/100;
+  if(window.Media209)Media209.setVolume(volumeJeu/100);
   const fl=el209("flash209",'<div class="mot">📍 C\'est toi !</div>');
   if(e.flash&&COULEURS_FLASH[e.flash]){fl.style.background=COULEURS_FLASH[e.flash];fl.className="on";}
   else{fl.className="";fl.style.background="";}

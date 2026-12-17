@@ -12,7 +12,10 @@ button.ghost{background:#3a2a55;color:#f3dfae}select{font-size:16px;padding:10px
 @media(max-width:820px){#vues{grid-template-columns:1fr}}
 .panneau{border:3px solid #8a6428;border-radius:20px;overflow:hidden;min-height:520px;position:relative}
 .panneau h2{margin:0;padding:10px;text-align:center;background:#0008;font-size:19px}
-#mur{background:linear-gradient(#070b22,#241631);transition:background 1.5s}
+#mur{background:linear-gradient(#070b22,#241631);transition:background 1.5s;color:#fff3d6}
+#mur .centre{position:relative;z-index:2;text-shadow:0 3px 18px #000}
+#mur.jour .centre{text-shadow:0 2px 12px #0009}
+#creditsDemo{max-width:1280px;margin:8px auto;font:12px system-ui;color:#d8c493;text-align:center}
 #mur.jour{background:linear-gradient(#7ec8e3,#ffe9b8);color:#3a2410}
 #mur .centre{text-align:center;padding:26px 16px}
 #murAstre{font-size:84px}#murTitre{font-size:clamp(28px,4.5vw,48px);font-weight:900}
@@ -45,13 +48,14 @@ button.ghost{background:#3a2a55;color:#f3dfae}select{font-size:16px;padding:10px
 <div id="vues">
 <section class="panneau" id="mur"><h2>🖥️ ÉCRAN DE LA CLASSE — ambiance feu de camp</h2>
 <div class="centre"><div id="murAstre">🌕</div><div id="murTitre">Le village de la 209</div>
-<div id="murDetail">En attente…</div><div id="feu">🔥</div><div style="font-size:44px">🪵</div></div></section>
+<div id="murDetail">En attente…</div></div></section>
 <section class="panneau" id="tablette"><h2>📱 TABLETTE D'UN ÉLÈVE — exemple : Emma</h2>
 <div class="centre"><div id="tabEmoji">🐺</div><div id="tabTitre">Loup-Garou</div>
 <div id="tabDetail">Chacun sur sa tablette, rôles secrets.</div></div></section>
 </div>
-<div id="joueurs"></div>
+<div id="joueurs"></div><p id="creditsDemo"></p>
 <div id="fx"><div><div class="grand" id="fxEmoji"></div><div class="mot" id="fxMot"></div></div></div>
+<script src="../classe-209-fdfabb/media209.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -67,16 +71,15 @@ function bruit(d,g){if(!sonOn)return;const ac=audio(),b=ac.createBuffer(1,ac.sam
 for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*(1-i/ch.length);
 const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type="lowpass";f.frequency.value=1200;
 const gn=ac.createGain();gn.gain.value=g;s.connect(f).connect(gn).connect(ac.destination);s.start();}
-const SONS={nuit:()=>{ton(392,0,.5,"sine",.05);ton(311,.4,.8,"sine",.05);},
-matin:()=>{ton(659,0,.25,"triangle",.07);ton(880,.2,.25,"triangle",.07);ton(1175,.4,.5,"triangle",.07);},
-cloche:()=>{ton(784,0,1.2,"sine",.09);ton(1568,0,.6,"sine",.03);},
-mort:()=>{bruit(.5,.14);ton(147,0,.8,"sawtooth",.06);},
-vote:()=>ton(880,0,.3,"square",.04),
-potion:()=>{ton(523,0,.2,"sine",.06);ton(784,.18,.3,"sine",.06);},
-victoire:()=>[523,659,784,1047].forEach((f,i)=>ton(f,i*.22,.55,"triangle",.09)),
-feu:()=>{bruit(.1,.07);setTimeout(()=>bruit(.08,.05),220);}};
-function fx(emoji,mot,classe){$("fxEmoji").textContent=emoji;$("fxMot").textContent=mot;
-$("fx").className="on "+(classe||"");setTimeout(()=>$("fx").className="",2100);}
+const SONS={nuit:"nuit",matin:"matin",cloche:"cloche",mort:"mort",vote:"vote",
+potion:"cloche",victoire:"victoire",feu:"feu",griffes:"griffes"};
+function jouerReel(nom){if(sonOn&&window.Media209)Media209.jouer(SONS[nom]||nom);}
+function fx(emoji,mot,classe){
+ if(classe==="griffes"&&window.Media209){Media209.installerCSS();
+   $("fx").innerHTML=Media209.griffesHTML(mot);Media209.trembler();jouerReel("griffes");}
+ else{$("fx").innerHTML='<div><div class="grand"></div><div class="mot"></div></div>';
+   $("fx").querySelector(".grand").textContent=emoji;$("fx").querySelector(".mot").textContent=mot;}
+ $("fx").className="on "+(classe||"");setTimeout(()=>$("fx").className="",classe==="griffes"?2800:2200);}
 function confettis(){const cols=["#ffbe3d","#e74c3c","#2ecc71","#3498db","#f6e3b4"];
 for(let i=0;i<90;i++){const c=document.createElement("div");c.className="confetti";
 c.style.left=Math.random()*100+"vw";c.style.background=cols[i%cols.length];
@@ -111,8 +114,8 @@ function montrer(i){
  $("murAstre").textContent=e.mur[0];$("murTitre").textContent=e.mur[1];$("murDetail").textContent=e.mur[2];
  $("tabEmoji").textContent=e.tab[0];$("tabTitre").textContent=e.tab[1];$("tabDetail").textContent=e.tab[2];
  chips();
- if(e.son&&SONS[e.son])SONS[e.son]();
- if(e.son2)setTimeout(()=>SONS[e.son2]&&SONS[e.son2](),650);
+ if(e.son)jouerReel(e.son);
+ if(e.son2)setTimeout(()=>jouerReel(e.son2),650);
  if(e.fx)fx(e.fx[0],e.fx[1],e.fx[2]);
  if(e.confettis)confettis();
 }
@@ -123,7 +126,11 @@ $("btnPlay").onclick=()=>{if(lecture)return pause();if(idx>=ETAPES.length-1)mont
  lecture=true;$("btnPlay").textContent="⏸️ Pause";boucle();};
 $("btnStep").onclick=()=>{pause();avancer();};
 $("btnRestart").onclick=()=>{pause();montrer(0);};
-$("btnSon").onclick=()=>{sonOn=!sonOn;if(sonOn)audio();
+$("btnSon").onclick=()=>{sonOn=!sonOn;
+ if(window.Media209){if(sonOn){Media209.activer();Media209.setVolume(.5);Media209.boucle("feu",true);}
+   else Media209.couper();}
  $("btnSon").textContent=sonOn?"🔇 Couper le son":"🔊 Activer le son";};
+if(window.Media209){Media209.installerCSS();Media209.installerVideoFeu($("mur"));
+ $("creditsDemo").textContent=Media209.CREDITS;}
 montrer(0);
 </script></body></html>
