@@ -78,6 +78,18 @@ a{color:#7a1f1f}
 @keyframes sceau{0%{transform:scale(2.2) rotate(12deg);opacity:0}55%{transform:scale(.9)}100%{transform:scale(1)}}
 @keyframes retourne{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:rotateY(0) scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){#fx *{animation:none!important}#fx.griffes path{stroke-dashoffset:0}}
+
+#fx.nuit{background:linear-gradient(#0b1026cc,#1b234099 70%,transparent)}
+#fx.nuit .grand{animation:lune 1.5s ease-out both}
+@keyframes lune{from{transform:translateY(70px) scale(.7);opacity:.2}to{transform:translateY(0) scale(1);opacity:1}}
+#muet{position:fixed;right:12px;bottom:12px;z-index:1000;border-radius:999px;padding:10px 14px;font-weight:800}
+.admin{border:2px dashed #8a6428}
+.admin h3{margin:18px 0 8px}
+.admin table{width:100%;border-collapse:collapse;font-size:15px}
+.admin td,.admin th{border-bottom:1px solid #c9a45c66;padding:6px 4px;text-align:left;vertical-align:top}
+.admin .danger{background:#8f1d1d;color:#fff}
+.admin select{padding:10px;border-radius:10px;font-size:16px}
+.histo{max-height:220px;overflow:auto;font-size:14px;text-align:left}
 </style></head><body>
 <a class="sortir" href="./" aria-label="Sortir et revenir à la page des élèves">← Sortir</a>
 <div class="wrap">
@@ -138,7 +150,10 @@ function nouvelEtat(code){return{code:code,phase:"salon",nuit:0,joueurs:[],annon
   votes:{},choixLoups:{},victime:null,sauvee:false,poison:null,potions:{sauver:true,poison:true},
   voyanteVue:null,gardienChoix:null,dernierProtege:null,corbeauChoix:null,corbeauCible:null,
   renardChoix:null,renardResultat:null,chevalierEnAttente:false,
-  fileAttente:[],enAttente:null,rolesActives:{},voirRoles:false};}
+  fileAttente:[],enAttente:null,rolesActives:{},voirRoles:false,historique:[]};}
+function journal(S,txt){if(!Array.isArray(S.historique))S.historique=[];
+  S.historique.push({t:Date.now(),nuit:S.nuit,phase:S.phase,txt:txt});
+  if(S.historique.length>200)S.historique=S.historique.slice(-200);}
 function joueur(S,id){return S.joueurs.find(j=>j.id===id)||null;}
 function vivants(S){return S.joueurs.filter(j=>j.etat==="vivant");}
 function participants(S){return S.joueurs.filter(j=>j.etat!=="spectateur");}
@@ -192,7 +207,7 @@ function demarrer(S,rng){
   S.nuit=1;S.gagnant=null;S.amoureux=[];S.maireId=null;S.maireVoteFait=false;
   S.potions={sauver:true,poison:true};S.dernierProtege=null;S.corbeauCible=null;
   S.chevalierEnAttente=false;S.fileAttente=[];S.enAttente=null;
-  debutNuit(S);return true;
+  journal(S,"▶️ Partie lancée avec "+parts.length+" joueurs");debutNuit(S);return true;
 }
 function phasesNuit(S){
   const p=[];
@@ -229,7 +244,7 @@ function tuer(S,ids,cause){
   const morts=[],file=ids.map(id=>({id:id,cause:cause}));
   while(file.length){const {id,cause:c}=file.shift(),j=joueur(S,id);
     if(!j||j.etat!=="vivant")continue;
-    j.etat="elimine";j.causeMort=c;morts.push(j);
+    j.etat="elimine";j.causeMort=c;morts.push(j);journal(S,"☠️ "+j.nom+" éliminé ("+c+") — "+(ROLES[j.role]?ROLES[j.role].nom:j.role));
     if(j.role==="chevalier"&&c==="loups")S.chevalierEnAttente=true;
     if(j.role==="chasseur"&&!j.chasseurATire&&!S.fileAttente.some(f=>f.type==="chasseur"&&f.id===id))
       S.fileAttente.push({type:"chasseur",id:id});
@@ -242,7 +257,7 @@ function tuer(S,ids,cause){
 }
 function texteMorts(morts){return morts.length?
   morts.map(j=>j.nom+" était "+ROLES[j.role].nom).join(" · "):"Personne n'est mort !";}
-function annoncer(S,titre,detail,apres){S.phase="annonce";S.annonce=titre;S.detail=detail||"";
+function annoncer(S,titre,detail,apres){journal(S,titre+(detail?" — "+detail:""));S.phase="annonce";S.annonce=titre;S.detail=detail||"";
   S.apresAnnonce=apres;}
 /* Après des morts : chasseur d'abord, puis victoire, puis succession, sinon annonce. */
 function apresMorts(S,morts,apres,texteAvant,titre){
@@ -360,6 +375,7 @@ function avancer(S,rng){
     if(a==="maire")allerPhase(S,"maire");
     else if(a==="debat")allerPhase(S,"debat");
     else if(a==="nuit")nuitSuivante(S);
+    else if(a&&a!=="salon")allerPhase(S,a);
     else retourSalon(S);
     return true;}
   return false;
@@ -509,6 +525,38 @@ gardien:"Le gardien a protégé →",loups:"Valider la victime des loups →",vo
 renard:"Le renard a flairé →",corbeau:"Le corbeau a désigné →",sorciere:"La sorcière a décidé →",
 maire:"Clore l'élection du maire →",debat:"Lancer le vote 🗳️",vote:"Clore le vote →",
 chasseur:"Le chasseur ne tire pas →",succession:"Pas de successeur →",annonce:"Continuer →"};
+
+/* ===== Contrôles animateur (lou seul, jamais diffusés aux élèves) ===== */
+const PHASES_NUIT=["voleur","cupidon","gardien","loups","voyante","renard","corbeau","sorciere"];
+function hostPasserNuit(S){if(S.phase==="salon"||S.phase==="fin")return false;
+  journal(S,"🌙 Animateur : passer à la nuit");nuitSuivante(S);return true;}
+function hostPasserJour(S,rng){if(!PHASES_NUIT.includes(S.phase))return false;
+  journal(S,"☀️ Animateur : passer au jour (résolution de la nuit)");
+  if(S.phase==="loups"||!S.victime){/* victime selon choix déjà faits, sinon personne */}
+  resoudreNuit(S,rng);return true;}
+function hostRelancerPhase(S){const p=S.phase;
+  if(p==="vote"||p==="maire")S.votes={};
+  if(p==="loups"){S.choixLoups={};S.victime=null;}
+  if(p==="gardien")S.gardienChoix=null;
+  if(p==="voyante")S.voyanteVue=null;
+  if(p==="corbeau")S.corbeauChoix=null;
+  if(p==="renard"){S.renardChoix=null;S.renardResultat=null;}
+  if(p==="sorciere"){S._sorciereFait=false;}
+  journal(S,"↩️ Animateur : phase relancée ("+p+")");return true;}
+function hostAllerPhase(S,p){if(![...PHASES_NUIT,"maire","debat","vote","annonce","fin","salon"].includes(p))return false;
+  journal(S,"🧭 Animateur : aller à la phase "+p);allerPhase(S,p);return true;}
+function hostTuer(S,id){const j=joueur(S,id);if(!j||j.etat!=="vivant")return false;
+  journal(S,"☠️ Animateur : tuer "+j.nom+" manuellement");
+  const morts=tuer(S,[id],"animateur");
+  const apres=PHASES_NUIT.includes(S.phase)?"debat":"nuit";
+  apresMorts(S,morts,apres,"Décision de l'animateur.","☠️ Élimination par l'animateur");return true;}
+function hostRessusciter(S,id){const j=joueur(S,id);if(!j||j.etat!=="elimine")return false;
+  j.etat="vivant";j.causeMort=null;j.peutVoter=true;
+  if(S.phase==="fin"){S.gagnant=null;S.phase="debat";}
+  journal(S,"✨ Animateur : "+j.nom+" ressuscité");return true;}
+function hostTerminer(S){S.gagnant="🏁 Partie terminée par l'animateur.";
+  S.phase="fin";S.enAttente=null;S.fileAttente=[];
+  journal(S,"🏁 Animateur : partie terminée");return true;}
 /*LOGIC_END*/
 
 /* ================= RÉSEAU (relais MQTT gratuits) ================= */
@@ -561,6 +609,34 @@ function jouerFx(type,emoji,mot){
     :`<div class="scene"><div class="grand">${emoji}</div><div class="mot">${esc(mot)}</div></div>`;
   clearTimeout(fxTimer);fxTimer=setTimeout(()=>{fx.className="";fx.innerHTML="";},1700);
 }
+
+/* Sons générés (WebAudio), volume raisonnable, débloqués au premier toucher. */
+let audioCtx=null,muet=localStorage.getItem("lg209-muet")==="1";
+function boutonMuet(){let b=document.getElementById("muet");
+  if(!b){b=document.createElement("button");b.id="muet";b.className="ghost";
+    b.onclick=()=>{muet=!muet;localStorage.setItem("lg209-muet",muet?"1":"0");boutonMuet();};
+    document.body.appendChild(b);}
+  b.textContent=muet?"🔇 Sons coupés":"🔊 Sons activés";}
+function debloquerAudio(){try{
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();}catch(e){}}
+document.addEventListener("pointerdown",debloquerAudio,{passive:true});
+function ton(freq,debut,duree,type,vol){
+  if(muet||!audioCtx)return;
+  try{const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type||"sine";o.frequency.value=freq;
+  const t0=audioCtx.currentTime+debut;
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol||0.08,t0+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+duree);
+  o.connect(g).connect(audioCtx.destination);o.start(t0);o.stop(t0+duree+0.05);}catch(e){}}
+function jouerSon(type){
+  if(muet)return;debloquerAudio();if(!audioCtx)return;
+  if(type==="mort"){ton(320,0,.5,"sawtooth",.05);ton(210,.12,.6,"sawtooth",.05);ton(120,.3,.8,"triangle",.09);}
+  else if(type==="matin"){ton(660,0,.18,"sine",.07);ton(880,.16,.18,"sine",.07);ton(1175,.32,.3,"sine",.07);ton(1568,.5,.22,"sine",.04);}
+  else if(type==="nuit"){ton(392,0,.5,"sine",.06);ton(330,.35,.6,"sine",.06);ton(262,.75,.9,"triangle",.07);}
+  else if(type==="victoire"){ton(523,0,.2,"triangle",.08);ton(659,.18,.2,"triangle",.08);ton(784,.36,.45,"triangle",.09);}
+}
 function detecterAnimations(v){
   if(!v||!v.phase)return;
   const morts=(v.joueurs||[]).filter(j=>j.etat==="elimine").map(j=>j.id).sort().join(",");
@@ -568,21 +644,63 @@ function detecterAnimations(v){
   if(sig===fxSig)return;
   const avant=fxSig;fxSig=sig;
   if(!avant)return; /* pas d'animation au premier affichage / à la reconnexion */
+  const phaseAvant=avant.split("|")[0];
   const mortsAvant=new Set((avant.split("|")[2]||"").split(",").filter(Boolean));
   const nouveauxMorts=morts.split(",").filter(id=>id&&!mortsAvant.has(id));
-  if(v.phase==="fin"&&v.gagnant)return jouerFx("victoire","🏆","Victoire !");
+  if(v.phase==="fin"&&v.gagnant){jouerSon("victoire");return jouerFx("victoire","🏆","Victoire !");}
   if(nouveauxMorts.length){
+    if(v.moi&&nouveauxMorts.includes(v.moi))jouerSon("mort");
     if(v.phase==="chasseur")return jouerFx("chasseur","🏹","Le chasseur tire !");
     if((v.annonce||"").includes("vote"))return jouerFx("vote","🗳️","Le village a voté…");
     return jouerFx("griffes","","Les loups ont frappé…");
   }
-  if(v.phase==="annonce"&&(v.annonce||"").includes("réveille"))return jouerFx("aube","☀️","Le village se réveille");
+  if(v.phase==="annonce"&&(v.annonce||"").includes("réveille")){jouerSon("matin");return jouerFx("aube","☀️","Le village se réveille");}
+  if(["voleur","cupidon","gardien","loups"].includes(v.phase)&&
+     !["voleur","cupidon","gardien","loups","voyante","renard","corbeau","sorciere"].includes(phaseAvant)){
+     jouerSon("nuit");return jouerFx("nuit","🌙","La nuit tombe sur le village…");}
   if(v.phase==="vote")return jouerFx("vote","🗳️","À vos votes !");
   if(v.phase==="sorciere")return jouerFx("sorciere","🧪","La sorcière prépare ses potions…");
   if(v.phase==="chasseur")return jouerFx("chasseur","🏹","Le chasseur va tirer…");
   if(v.role&&!avant.split("|")[5])return jouerFx("role","🔒","Ton rôle est scellé");
 }
-function rendreHost(){detecterAnimations(vuePublique(H));
+
+function hostAct(fn){if(fn())maj();}
+function hostTuerUI(id,nom){if(confirm("Tuer "+nom+" manuellement ?"))hostAct(()=>hostTuer(H,id));}
+function hostRessusciterUI(id,nom){if(confirm("Ressusciter "+nom+" ?"))hostAct(()=>hostRessusciter(H,id));}
+function nomDe(id){const j=joueur(H,id);return j?j.nom:"?";}
+function panneauAdmin(){
+  const choix=Object.entries(H.choixLoups||{}).map(([a,c])=>nomDe(a)+" → "+nomDe(c)).join(" · ")||"aucun";
+  const votes=Object.entries(H.votes||{}).map(([a,c])=>nomDe(a)+" → "+(c?nomDe(c):"abstention")).join(" · ")||"aucun";
+  const lignes=H.joueurs.map(j=>`<tr><td>${H.maireId===j.id?"🎖️ ":""}${esc(j.nom)}</td>
+    <td>${j.role?ROLES[j.role].nom:"—"}</td><td>${j.etat}${j.causeMort?" ("+esc(j.causeMort)+")":""}</td>
+    <td>${j.etat==="vivant"?`<button class="danger" onclick="hostTuerUI('${j.id}','${esc(j.nom).replace(/'/g,"")}')">☠️ Tuer</button>`:""}
+    ${j.etat==="elimine"?`<button onclick="hostRessusciterUI('${j.id}','${esc(j.nom).replace(/'/g,"")}')">✨ Ressusciter</button>`:""}</td></tr>`).join("");
+  const histo=(H.historique||[]).slice(-40).reverse().map(e=>
+    `<div>${new Date(e.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})} · nuit ${e.nuit} · ${esc(e.txt)}</div>`).join("")||"Rien pour l'instant.";
+  return `<div class="card admin"><h2>🎛️ Contrôles animateur (que pour toi, ne pas projeter)</h2>
+  <p class="center">
+   <button onclick="if(confirm('Passer à la nuit suivante ?'))hostAct(()=>hostPasserNuit(H))">🌙 Passer la nuit</button>
+   <button onclick="if(confirm('Passer au jour ? La nuit sera résolue (morts appliqués).'))hostAct(()=>hostPasserJour(H))">☀️ Passer le jour</button>
+   <button onclick="hostAct(()=>hostRelancerPhase(H))">↩️ Relancer cette phase</button>
+  </p>
+  <p class="center"><label>Aller à la phase :
+   <select id="phaseSel">${["voleur","cupidon","gardien","loups","voyante","renard","corbeau","sorciere","maire","debat","vote"].map(p=>
+     `<option value="${p}" ${H.phase===p?"selected":""}>${p}</option>`).join("")}</select></label>
+   <button onclick="hostAct(()=>hostAllerPhase(H,document.getElementById('phaseSel').value))">🧭 Y aller</button>
+   <button class="danger" onclick="if(confirm('Terminer la partie maintenant ?'))hostAct(()=>hostTerminer(H))">🏁 Terminer</button>
+   <button onclick="if(confirm('Rejouer avec les mêmes joueurs ?'))hostRejouer()">🔁 Rejouer</button>
+  </p>
+  <h3>👁 Vérification</h3>
+  <p>Phase : <b>${esc(H.phase)}</b> · Nuit ${H.nuit} · Vivants : ${vivants(H).length} · Maire : ${H.maireId?esc(nomDe(H.maireId)):"aucun"}
+  · Amoureux : ${H.amoureux&&H.amoureux.length?H.amoureux.map(nomDe).map(esc).join(" 💘 "):"aucun"}</p>
+  <p>🐺 Choix des loups : ${esc(choix)}<br>🗳️ Votes : ${esc(votes)}<br>
+  🛡️ Gardien : ${H.gardienChoix?esc(nomDe(H.gardienChoix)):"—"} · 🔮 Voyante a vu : ${H.voyanteVue?esc(nomDe(H.voyanteVue.cible)):"—"}
+  · 🐦‍⬛ Corbeau : ${H.corbeauChoix?esc(nomDe(H.corbeauChoix)):"—"}<br>
+  🧪 Sorcière : victime ${H.victime?esc(nomDe(H.victime)):"—"}, potions sauver ${H.potions.sauver?"✔":"✘"} / poison ${H.potions.poison?"✔":"✘"}</p>
+  <table><tr><th>Joueur</th><th>Rôle</th><th>État</th><th>Action</th></tr>${lignes}</table>
+  <h3>📜 Historique</h3><div class="histo">${histo}</div></div>`;
+}
+function rendreHost(){boutonMuet();detecterAnimations(vuePublique(H));
   const lien=location.origin+location.pathname+"?partie="+H.code;
   const salon=H.joueurs.filter(j=>j.etat==="attente");
   const spectateurs=H.joueurs.filter(j=>j.etat==="spectateur");
@@ -621,6 +739,7 @@ function rendreHost(){detecterAnimations(vuePublique(H));
   if(spectateurs.length)h+=`<p><b>Spectateurs</b> (ils entreront à la prochaine partie) :</p><div class="chips">`+
     spectateurs.map(chip).join("")+`</div>`;
   h+=`<p class="center"><button class="ghost" onclick="H.voirRoles=!H.voirRoles;sauverH();rendreHost()">${H.voirRoles?"🙈 Cacher les rôles":"👁 Voir les rôles (ne pas projeter !)"}</button></p></div>`;
+  h+=panneauAdmin();
   $("app").innerHTML=h;
   try{new QRCode($("qr"),{text:lien,width:230,height:230,correctLevel:QRCode.CorrectLevel.M})}catch(e){}
 }
@@ -678,7 +797,7 @@ function boutonsCibles(action){
 function attente(emoji,texte){return `<div class="card center"><div class="moon">${emoji}</div><div class="etat">${esc(texte)}</div></div>`;}
 function chipsJoueurs(v){return `<div class="chips">${(v.joueurs||[]).filter(j=>j.etat!=="spectateur").map(j=>
   `<span class="chip ${j.etat==="elimine"?"dead":""} ${j.maire?"maire":""}">${j.maire?"🎖️ ":""}${esc(j.nom)}${j.role?" · "+ROLES[j.role].nom:""}</span>`).join("")}</div>`;}
-function rendreJoueur(){
+function rendreJoueur(){boutonMuet();
   const v=P.vue;if(v)detecterAnimations(v);
   if(!P.connecte){
     $("app").innerHTML=`<div class="card center"><div class="etat">Entrer dans la partie</div>
