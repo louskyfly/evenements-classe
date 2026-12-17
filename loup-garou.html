@@ -4,31 +4,49 @@
 <title>🐺 Loup-Garou — Classe 209</title>
 <link rel="icon" href="icone.svg">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1026;color:#f2f4ff;min-height:100vh}
-.wrap{max-width:980px;margin:0 auto;padding:18px}
-h1{font-size:clamp(28px,6vw,52px);margin:8px 0;text-align:center}
-.sub{text-align:center;color:#b9c2ff;margin:0 0 18px}
-.card{background:#171e42;border:1px solid #2c3770;border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 10px 30px #0006}
-button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 18px;margin:6px;cursor:pointer;background:#ffd23f;color:#191200;font-size:17px}
-button.blue{background:#4f7bff;color:#fff}button.red{background:#e5484d;color:#fff}button.ghost{background:#26306b;color:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;color:#3a2410;min-height:100vh;background:
+ radial-gradient(ellipse 420px 300px at 85% -60px,#f7e7b866,transparent 70%),
+ radial-gradient(ellipse at 50% 120%,#2a1a0d,transparent 60%),
+ linear-gradient(#141021,#241631 45%,#1a1024);}
+body::before{content:"🌕";position:fixed;top:14px;right:22px;font-size:54px;filter:drop-shadow(0 0 22px #ffe9a8);opacity:.95;pointer-events:none}
+body::after{content:"✦ ✧ ✦ ✧ ✦";position:fixed;top:26px;left:24px;color:#e8d9a8aa;letter-spacing:18px;font-size:15px;pointer-events:none}
+.wrap{max-width:980px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:clamp(34px,7vw,60px);margin:14px 0 2px;text-align:center;color:#f3dfae;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 0 #000,0 0 34px #ffb84d55;font-variant:small-caps}
+.sub{text-align:center;color:#d8c493;margin:0 0 8px;font-style:italic;font-size:17px}
+.seal{width:92px;height:92px;margin:10px auto 4px;border-radius:52% 48% 55% 45%/48% 54% 46% 52%;background:radial-gradient(circle at 38% 32%,#c0392b,#8e1f1f 55%,#5f1212);box-shadow:0 6px 18px #000a,inset 0 -6px 14px #0007,inset 0 4px 8px #ffb3a055;display:flex;align-items:center;justify-content:center;font-size:46px;transform:rotate(-7deg);border:3px solid #6e1515}
+.card{position:relative;color:#3a2410;border:2px solid #8a6428;border-radius:6px 22px 8px 26px/24px 8px 26px 10px;padding:22px;margin:18px 0;
+ background:
+ radial-gradient(ellipse 180px 90px at 0% 0%,#5a3410cc,transparent 70%),
+ radial-gradient(ellipse 220px 110px at 100% 0%,#4a2a0ecc,transparent 70%),
+ radial-gradient(ellipse 200px 100px at 0% 100%,#5a3410bb,transparent 70%),
+ radial-gradient(ellipse 240px 120px at 100% 100%,#3d220acc,transparent 70%),
+ radial-gradient(ellipse at 50% 40%,#f6e3b4,#ecd29a 55%,#dcb978 85%,#c9a45c);
+ box-shadow:0 14px 34px #000c,inset 0 0 60px #8a5a1d66,inset 0 0 14px #5a341088}
+button{font:inherit;font-weight:700;border:2px solid #6e4a16;border-radius:6px 16px 8px 18px;padding:14px 18px;margin:6px;cursor:pointer;background:linear-gradient(#f0d48a,#d9ae55);color:#3a2410;font-size:17px;box-shadow:0 4px 0 #6e4a16,0 8px 16px #0006}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #6e4a16}
+button.blue{background:linear-gradient(#7a1f1f,#5f1212);color:#f6e3b4;border-color:#3d0a0a;box-shadow:0 4px 0 #3d0a0a,0 8px 16px #0006}
+button.red{background:linear-gradient(#a52a21,#7a1f1f);color:#ffe9d6;border-color:#4a0f0f}
+button.ghost{background:#e8cf96cc;color:#4a2f12}
 button:disabled{opacity:.45;cursor:default}
-input{font:inherit;font-size:19px;padding:13px;border-radius:12px;border:2px solid #3a478c;background:#0e1433;color:#fff;width:min(420px,90%);text-align:center}
+input{font:inherit;font-size:19px;padding:13px;border-radius:8px;border:2px solid #8a6428;background:#fbf0cd;color:#3a2410;width:min(420px,90%);text-align:center}
 .center{text-align:center}.big{font-size:clamp(22px,4.5vw,36px);font-weight:800;line-height:1.25}
-.code{font-size:clamp(40px,9vw,72px);letter-spacing:.18em;font-weight:900;color:#ffd23f}
-#qr{background:#fff;border-radius:16px;padding:12px;display:inline-block}#qr img,#qr canvas{display:block}
+.code{font-size:clamp(40px,9vw,72px);letter-spacing:.18em;font-weight:900;color:#7a1f1f}
+#qr{background:#fffdf4;border:3px solid #8a6428;border-radius:10px;padding:12px;display:inline-block;box-shadow:inset 0 0 20px #c9a45c66}
+#qr img,#qr canvas{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.chip{background:#26306b;border-radius:999px;padding:8px 14px;font-weight:700}
-.chip.dead{opacity:.45;text-decoration:line-through}
+.chip{background:#e8cf96;border:1.5px solid #8a6428;border-radius:999px;padding:8px 14px;font-weight:700;color:#3a2410}
+.chip.dead{opacity:.5;text-decoration:line-through;background:#b9a071}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.grid button{margin:0;padding:16px 8px;background:#26306b;color:#fff}
-.grid button.sel{background:#ffd23f;color:#191200}
-.role{font-size:clamp(30px,7vw,48px);font-weight:900;text-align:center}
-.moon{font-size:64px;text-align:center}
-.warn{background:#4a2b12;border-color:#8a5a1d}
-.small{color:#b9c2ff;font-size:14px}
-a{color:#9db6ff}
+.grid button{margin:0;padding:16px 8px;background:linear-gradient(#ecd29a,#d9ae55);color:#3a2410}
+.grid button.sel{background:linear-gradient(#7a1f1f,#5f1212);color:#f6e3b4;border-color:#3d0a0a}
+.role{font-size:clamp(30px,7vw,48px);font-weight:900;text-align:center;color:#5f1212}
+.moon{font-size:64px;text-align:center;filter:drop-shadow(0 0 14px #ffb84d88)}
+.warn{background:radial-gradient(ellipse at 50% 40%,#f3d9a4,#e0b978 70%,#b98a3e)}
+.small{color:#6b4a1e;font-size:14px;font-style:italic}
+a{color:#7a1f1f}
 </style></head><body><div class="wrap">
-<h1>🐺 Loup-Garou</h1><p class="sub">Classe 209 — chacun sur sa tablette, rôles secrets</p>
+<div class="seal" aria-hidden="true">🐺</div><h1>Loup-Garou</h1><p class="sub">~ Village de la classe 209, par une nuit de pleine lune ~<br>Chacun sur sa tablette, rôles secrets</p>
 <div id="app"></div>
 </div>
 <script src="vendor/mqtt.min.js"></script>
