@@ -22,9 +22,24 @@ a.btn.blue{background:#4f7bff;color:#fff}button{background:#2a3150;color:#fff}
 #pleinEcran .lien{font-size:clamp(18px,3.4vw,32px);font-weight:800;word-break:break-all}
 #pleinEcran button{background:#161616;color:#fff}
 footer{text-align:center;color:#8d96b8;padding:30px}
+.onoff{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.lien209{background:#1b2033;border:1px solid #343c5e;border-radius:18px;padding:16px 20px;min-width:210px}
+.lien209 b{font-size:19px}.lien209 .etat{color:#c9d1ff;margin:6px 0 10px}
+.switch{position:relative;display:inline-block;width:84px;height:42px;vertical-align:middle}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#5a2030;border-radius:999px;cursor:pointer;transition:.2s;border:2px solid #343c5e}
+.slider:before{content:"OFF";position:absolute;right:10px;top:50%;transform:translateY(-50%);font-weight:900;font-size:13px;color:#ffb3c0}
+.slider:after{content:"";position:absolute;left:4px;top:4px;width:30px;height:30px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked+.slider{background:#14532d}
+.switch input:checked+.slider:before{content:"ON";right:auto;left:12px;color:#b7f4c9}
+.switch input:checked+.slider:after{transform:translateX(42px)}
 </style></head><body>
 <header><h1>🎉 Événements classe 209</h1><p>🔐 Ton lien à toi seul, lou : ne le donne pas à la classe. Les élèves scannent les QR codes que tu projettes, et tu contrôles quand on fait chaque activité.</p></header>
 <main>
+<h2>🔗 Liens élèves — ON / OFF</h2>
+<p style="text-align:center;color:#c9d1ff">Comme dans Clio : <b>ON</b> = les élèves peuvent entrer avec le QR code. <b>OFF</b> = « 🔒 Activité fermée par lou », ils attendent et entrent tout seuls quand tu remets ON. Les élèves déjà dans une activité ne sont pas coupés.</p>
+<div class="onoff" id="onoff209"></div>
+<p style="text-align:center;color:#8d96b8" id="onoffEtat">🔄 Connexion aux interrupteurs…</p>
 <h2>📸 Souvenirs de la classe</h2>
 <div class="grid">
 <section class="card"><h3>📸 Goûter 209</h3><p>Photos et petites vidéos du goûter, en polaroids, scellées dans la capsule. QR élèves à projeter quand tu décides.</p>
@@ -97,4 +112,39 @@ document.querySelectorAll('.card').forEach(carte=>{
   b.onclick=()=>ouvrirPleinEcran(titre,lien,svg);
   svg.after(document.createElement('br'),b);
 });
-</script></body></html>
+</script>
+<script src="../vendor/mqtt.min.js"></script>
+<script>
+const LIENS209=[
+ ["loup-garou","🐺 Loup-Garou","Entrées des joueurs"],
+ ["dessine","🎨 Dessine","Lien du dessinateur"],
+ ["gouter","📸 Goûter 209","Envois photos / vidéos"],
+ ["capsule","⏳ Capsule","Dépôts dans le coffre"]];
+const etats209={};LIENS209.forEach(([k])=>etats209[k]=true);
+const zone209=document.getElementById("onoff209");
+function rendreOnOff(){
+  zone209.innerHTML=LIENS209.map(([k,nom,desc])=>`
+   <div class="lien209"><b>${nom}</b><div class="etat">${desc}<br>${etats209[k]?"🟢 Ouvert":"🔴 Fermé par lou"}</div>
+   <label class="switch" aria-label="${nom}"><input type="checkbox" ${etats209[k]?"checked":""}
+     onchange="basculerLien209('${k}',this.checked)"><span class="slider"></span></label></div>`).join("");
+}
+rendreOnOff();
+const clients209=[];
+function basculerLien209(cle,ouvert){
+  etats209[cle]=ouvert;rendreOnOff();
+  const s=JSON.stringify({ouvert:ouvert,quand:Date.now()});
+  clients209.forEach(c=>{try{if(c.connected)c.publish("evenements209/liens/"+cle,s,{qos:0,retain:true})}catch(e){}});
+  document.getElementById("onoffEtat").textContent="✅ Interrupteur mis à jour à l'instant.";
+}
+["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"].forEach((url,i)=>{
+  try{
+    const c=mqtt.connect(url,{clientId:"hub209-lou-"+Math.random().toString(36).slice(2,9)+"-"+i,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
+    c.on("connect",()=>{LIENS209.forEach(([k])=>c.subscribe("evenements209/liens/"+k));
+      document.getElementById("onoffEtat").textContent="🟢 Interrupteurs connectés : l'état affiché est le vrai état, synchronisé avec les boutons bloquer/débloquer des activités.";});
+    c.on("message",(t,p)=>{try{const m=JSON.parse(p.toString());const cle=t.split("/").pop();
+      if(typeof m.ouvert==="boolean"&&cle in etats209&&etats209[cle]!==m.ouvert){etats209[cle]=m.ouvert;rendreOnOff();}}catch(e){}});
+    clients209.push(c);
+  }catch(e){}
+});
+</script>
+</body></html>

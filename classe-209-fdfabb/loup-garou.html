@@ -121,21 +121,21 @@ a{color:#7a1f1f}
 /* ================= LOGIQUE PURE (testable sous Node) ================= */
 /*LOGIC_START*/
 const ROLES={
-loup:{nom:"🐺 Loup-garou",desc:"La nuit, choisis une victime avec les autres loups, en silence sur ta tablette. Le jour, fais semblant d'être un villageois !"},
-villageois:{nom:"🧑‍🌾 Villageois",desc:"Tu n'as pas de pouvoir spécial. Le jour, débattez et votez pour éliminer les loups-garous."},
-voyante:{nom:"🔮 Voyante",desc:"Chaque nuit, tu regardes en secret le rôle d'un joueur. Garde-le pour toi, ou guide le village sans te faire repérer !"},
-sorciere:{nom:"🧪 Sorcière",desc:"Tu as deux potions, chacune une seule fois dans la partie : une pour sauver la victime des loups, une pour éliminer un joueur."},
-chasseur:{nom:"🏹 Chasseur",desc:"Si tu meurs (la nuit ou au vote), tu élimines immédiatement un joueur de ton choix avec ton dernier tir."},
-cupidon:{nom:"💘 Cupidon",desc:"La première nuit, tu désignes deux amoureux. Si l'un des deux meurt, l'autre meurt de chagrin. S'ils restent seuls à la fin, ils gagnent !"},
-petite_fille:{nom:"👧 Petite fille",desc:"La nuit, tu espionnes les loups : ta tablette te dit combien de loups ont déjà choisi leur victime (sans les noms). Écoute bien la classe…"},
-voleur:{nom:"🦝 Voleur",desc:"La première nuit, choisis un joueur : vous échangez vos rôles en secret ! Attention, tu peux devenir loup-garou…"},
-idiot:{nom:"🤪 Idiot du village",desc:"Si le village te vote, tu survis une fois : tout le monde découvre ton rôle, mais tu ne peux plus voter ensuite."},
-ancien:{nom:"👴 Ancien",desc:"Tu es très résistant : tu survis à la première attaque des loups-garous."},
-bouc:{nom:"🐐 Bouc émissaire",desc:"En cas d'égalité au vote du village, c'est toi qui es éliminé à la place des autres. Évite les égalités !"},
-chevalier:{nom:"⚔️ Chevalier à l'épée rouillée",desc:"Si les loups-garous te tuent, ton épée rouillée contamine un loup au hasard : il mourra à l'aube suivante."},
-gardien:{nom:"🛡️ Gardien (salvateur)",desc:"Chaque nuit, protège un joueur (ou toi-même) : les loups ne pourront pas le tuer cette nuit. Tu ne peux pas protéger la même personne deux nuits de suite."},
-corbeau:{nom:"🐦‍⬛ Corbeau",desc:"Chaque nuit, désigne un joueur : le lendemain, il aura 2 voix en plus contre lui au vote du village."},
-renard:{nom:"🦊 Renard",desc:"Chaque nuit, choisis 3 joueurs : on te dit si l'un d'eux est un loup-garou (oui ou non). Si la réponse est non, tu perds ton flair pour la suite."}};
+loup:{nom:"🐺 Loup-garou",desc:"La nuit, choisis une victime avec les autres loups, en silence sur ta tablette. Le jour, fais semblant d'être un villageois !",quand:"Quand : chaque nuit, avec les autres loups."},
+villageois:{nom:"🧑‍🌾 Villageois",desc:"Tu n'as pas de pouvoir spécial. Le jour, débattez et votez pour éliminer les loups-garous.",quand:"Quand : le jour, pendant le débat et le vote."},
+voyante:{nom:"🔮 Voyante",desc:"Chaque nuit, tu regardes en secret le rôle d'un joueur. Garde-le pour toi, ou guide le village sans te faire repérer !",quand:"Quand : chaque nuit, quand ta tablette te le demande."},
+sorciere:{nom:"🧪 Sorcière",desc:"Tu as deux potions, chacune une seule fois dans la partie : une pour sauver la victime des loups, une pour éliminer un joueur.",quand:"Quand : la nuit, après l'attaque des loups. Chaque potion ne sert qu'une fois."},
+chasseur:{nom:"🏹 Chasseur",desc:"Si tu meurs (la nuit ou au vote), tu élimines immédiatement un joueur de ton choix avec ton dernier tir.",quand:"Quand : au moment où tu meurs, ta tablette te demande qui viser."},
+cupidon:{nom:"💘 Cupidon",desc:"La première nuit, tu désignes deux amoureux. Si l'un des deux meurt, l'autre meurt de chagrin. S'ils restent seuls à la fin, ils gagnent !",quand:"Quand : la première nuit seulement."},
+petite_fille:{nom:"👧 Petite fille",desc:"La nuit, tu espionnes les loups : ta tablette te dit combien de loups ont déjà choisi leur victime (sans les noms). Écoute bien la classe…",quand:"Quand : pendant la nuit des loups, en silence."},
+voleur:{nom:"🦝 Voleur",desc:"La première nuit, choisis un joueur : vous échangez vos rôles en secret ! Attention, tu peux devenir loup-garou…",quand:"Quand : la première nuit seulement."},
+idiot:{nom:"🤪 Idiot du village",desc:"Si le village te vote, tu survis une fois : tout le monde découvre ton rôle, mais tu ne peux plus voter ensuite.",quand:"Quand : si le village vote contre toi le jour."},
+ancien:{nom:"👴 Ancien",desc:"Tu es très résistant : tu survis à la première attaque des loups-garous.",quand:"Quand : automatiquement, la première fois que les loups t'attaquent."},
+bouc:{nom:"🐐 Bouc émissaire",desc:"En cas d'égalité au vote du village, c'est toi qui es éliminé à la place des autres. Évite les égalités !",quand:"Quand : automatiquement, en cas d'égalité au vote du village."},
+chevalier:{nom:"⚔️ Chevalier à l'épée rouillée",desc:"Si les loups-garous te tuent, ton épée rouillée contamine un loup au hasard : il mourra à l'aube suivante.",quand:"Quand : automatiquement, si les loups te tuent."},
+gardien:{nom:"🛡️ Gardien (salvateur)",desc:"Chaque nuit, protège un joueur (ou toi-même) : les loups ne pourront pas le tuer cette nuit. Tu ne peux pas protéger la même personne deux nuits de suite.",quand:"Quand : chaque nuit, avant l'attaque des loups."},
+corbeau:{nom:"🐦‍⬛ Corbeau",desc:"Chaque nuit, désigne un joueur : le lendemain, il aura 2 voix en plus contre lui au vote du village.",quand:"Quand : chaque nuit, quand ta tablette te le demande."},
+renard:{nom:"🦊 Renard",desc:"Chaque nuit, choisis 3 joueurs : on te dit si l'un d'eux est un loup-garou (oui ou non). Si la réponse est non, tu perds ton flair pour la suite.",quand:"Quand : chaque nuit, tant que ton flair marche."}};
 /* Ordre d'apparition des rôles spéciaux selon l'effectif (seuil = nb de joueurs minimum). */
 const SPECIAUX=[["voyante",5],["sorciere",6],["chasseur",8],["cupidon",9],["gardien",10],
 ["petite_fille",11],["idiot",12],["ancien",13],["corbeau",14],["renard",15],
@@ -655,8 +655,11 @@ function connecter(topics,onMsg){
     }catch(e){}
   });
 }
-function publier(topic,obj){const s=JSON.stringify(obj);
-  clients.forEach(c=>{try{if(c.connected)c.publish(topic,s)}catch(e){}});}
+function publier(topic,obj,retain){const s=JSON.stringify(obj);
+  clients.forEach(c=>{try{if(c.connected)c.publish(topic,s,retain?{retain:true}:undefined)}catch(e){}});}
+/* Interrupteur ON/OFF du hub de lou : même état que le bouton bloquer/débloquer ici. */
+const TOPIC_LIEN_LOUP="evenements209/liens/loup-garou";
+function publierLienLoup(){publier(TOPIC_LIEN_LOUP,{ouvert:!H.entreesBloquees,quand:Date.now()},true);}
 
 /* ================= ANIMATEUR (autoritaire) ================= */
 let H=null;const vus=new Set();
@@ -810,9 +813,34 @@ function nomDe(id){const j=joueur(H,id);return j?j.nom:"?";}
 let cibleControle=null;
 function ctl(fn){if(fn())maj();}
 function ctlSon(id,son){ctl(()=>hostCommande(H,id,"son",{son:son}));}
-function ctlMessage(id){const t=(document.getElementById("msgPrive")||{}).value||"";
-  if(!t.trim()){alert("Écris d'abord ton message !");return;}
-  ctl(()=>hostCommande(H,id,"message",{texte:t.trim().slice(0,200)}));}
+let dernierMsgPrive="";
+function ctlMessage(id,textePredef){
+  const t=(textePredef||((document.getElementById("msgPrive")||{}).value||"")).trim();
+  if(!t){alert("Écris d'abord ton message !");return;}
+  if(hostCommande(H,id,"message",{texte:t.slice(0,200)})){
+    dernierMsgPrive="✅ Message envoyé à "+nomDe(id)+" : « "+t.slice(0,200)+" »";maj();}}
+const MESSAGES_PREDEFS=[
+"🤫 Chut… écoute bien, la nuit va commencer.",
+"👁 Regarde bien ta tablette, c'est à toi de jouer.",
+"✨ Ton pouvoir : appuie sur « Mon rôle / Mon pouvoir » pour relire ce qu'il fait.",
+"🗳️ Prépare-toi à voter sur ta tablette.",
+"👀 Regarde lou, sans parler.",
+"⏳ Attends encore un peu, ça arrive."];
+function panneauMessagePrive(){
+  if(!H.joueurs.length)return `<div class="card admin"><h2>💌 Message privé à un joueur</h2>
+    <p class="small">La liste des joueurs apparaîtra ici dès qu'ils auront rejoint la partie. Tu pourras envoyer un message à une seule personne, sans parler à voix haute.</p></div>`;
+  if(!cibleControle||!joueur(H,cibleControle))cibleControle=H.joueurs[0].id;
+  const c=joueur(H,cibleControle);
+  return `<div class="card admin"><h2>💌 Message privé à un joueur (que pour lui, sans parler à voix haute)</h2>
+  <p><label>À qui ? <select onchange="cibleControle=this.value;rendreHost()">${H.joueurs.map(j=>
+    `<option value="${j.id}" ${j.id===c.id?"selected":""}>${esc(j.nom)} (${j.etat}${j.role?" · "+ROLES[j.role].nom:""})</option>`).join("")}</select></label></p>
+  <p>${MESSAGES_PREDEFS.map((m,i)=>`<button class="mini" onclick="ctlMessage('${c.id}',MESSAGES_PREDEFS[${i}])">${esc(m)}</button>`).join(" ")}</p>
+  <p><input type="text" id="msgPrive" maxlength="200" placeholder="Ou écris ton message pour ${esc(c.nom)}…"
+    onkeydown="if(event.key==='Enter')ctlMessage('${c.id}')">
+  <button onclick="ctlMessage('${c.id}')">💌 Envoyer à ${esc(c.nom)}</button></p>
+  ${dernierMsgPrive?`<p class="small">${esc(dernierMsgPrive)}</p>`:""}
+  <p class="small">Le message s'affiche en grand sur sa tablette avec un petit son. Personne d'autre ne le voit.</p></div>`;
+}
 function panneauPetitsControles(){
   const e=assurerEffets(H);
   if(!cibleControle||!joueur(H,cibleControle))cibleControle=H.joueurs.length?H.joueurs[0].id:null;
@@ -862,8 +890,7 @@ function panneauPetitsControles(){
     <button class="mini" onclick="ctl(()=>hostSilence(H,'${c.id}',${!ej.silence}))">👀 ${ej.silence?"Retirer « regarde lou »":"« Regarde lou / silence »"}</button>
     <button class="mini" onclick="ctl(()=>hostFiger(H,'${c.id}',${!ej.fige}))">⏸ ${ej.fige?"Défiger son écran":"Figer son écran"}</button>
     <button class="mini" onclick="ctl(()=>hostMain(H,'${c.id}',${!ej.main}))">✋ ${ej.main?"Baisser sa main":"Faire lever sa main"}</button><br>
-    <input type="text" id="msgPrive" maxlength="200" placeholder="Message privé pour ${esc(c.nom)}…">
-    <button class="mini" onclick="ctlMessage('${c.id}')">💌 Envoyer en privé</button></p>`
+    <span class="small">💌 Pour lui écrire en privé : panneau « Message privé à un joueur » ci-dessus.</span></p>`
   :`<p class="small">Les contrôles par joueur apparaîtront quand des joueurs auront rejoint.</p>`}`;
 }
 function panneauAdmin(){
@@ -877,7 +904,8 @@ function panneauAdmin(){
     `<div>${new Date(e.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})} · nuit ${e.nuit} · ${esc(e.txt)}</div>`).join("")||"Rien pour l'instant.";
   return `<div class="card admin"><h2>🎛️ Contrôles animateur (que pour toi, ne pas projeter)</h2>
   <p class="center"><b>${H.entreesBloquees?"🔴 Lien BLOQUÉ : les nouveaux élèves ne peuvent pas rejoindre (ceux déjà là restent).":"🟢 Lien ouvert : les élèves peuvent rejoindre avec le QR."}</b><br>
-   <button class="${H.entreesBloquees?"":"danger"}" onclick="hostAct(()=>hostBloquerEntrees(H,${H.entreesBloquees?"false":"true"}))">${H.entreesBloquees?"🔓 Débloquer le lien":"🔒 Bloquer le lien"}</button></p>
+   <button class="${H.entreesBloquees?"":"danger"}" onclick="hostAct(()=>{const r=hostBloquerEntrees(H,${H.entreesBloquees?"false":"true"});publierLienLoup();return r;})">${H.entreesBloquees?"🔓 Débloquer le lien":"🔒 Bloquer le lien"}</button>
+   <br><span class="small">Même interrupteur que le ON/OFF « Loup-Garou » sur ton hub : les deux restent synchronisés.</span></p>
   <p class="center">
    <button onclick="if(confirm('Passer à la nuit suivante ?'))hostAct(()=>hostPasserNuit(H))">🌙 Passer la nuit</button>
    <button onclick="if(confirm('Passer au jour ? La nuit sera résolue (morts appliqués).'))hostAct(()=>hostPasserJour(H))">☀️ Passer le jour</button>
@@ -940,6 +968,7 @@ function rendreHost(){boutonMuet();detecterAnimations(vuePublique(H));
   if(spectateurs.length)h+=`<p><b>Spectateurs</b> (ils entreront à la prochaine partie) :</p><div class="chips">`+
     spectateurs.map(chip).join("")+`</div>`;
   h+=`<p class="center"><button class="ghost" onclick="H.voirRoles=!H.voirRoles;sauverH();rendreHost()">${H.voirRoles?"🙈 Cacher les rôles":"👁 Voir les rôles (ne pas projeter !)"}</button></p></div>`;
+  h+=panneauMessagePrive();
   h+=panneauAdmin();
   $("app").innerHTML=h;
   try{new QRCode($("qr"),{text:lien,width:230,height:230,correctLevel:QRCode.CorrectLevel.M})}catch(e){}
@@ -950,7 +979,9 @@ function initHost(){
   history.replaceState(null,"","?vue=animateur&cle="+encodeURIComponent(params.get("cle"))+"&partie="+code);
   try{H=JSON.parse(localStorage.getItem("lg209-host-"+code))}catch(e){}
   if(!H||H.code!==code||!Array.isArray(H.joueurs))H=nouvelEtat(code);assurerEffets(H);
-  connecter(["lg209/"+code+"/up"],(t,m)=>{
+  connecter(["lg209/"+code+"/up",TOPIC_LIEN_LOUP],(t,m)=>{
+    if(t===TOPIC_LIEN_LOUP){if(m&&typeof m.ouvert==="boolean"&&H.entreesBloquees===m.ouvert){
+      hostBloquerEntrees(H,!m.ouvert);maj();}return;}
     if(!m||!m.mid||vus.has(m.mid))return;vus.add(m.mid);if(vus.size>8000)vus.clear();
     if(m.type==="rejoindre"){const avant=H.joueurs.length;const j=rejoindre(H,m);
       if(j==="bloque"){publier("lg209/"+H.code+"/p/"+m.id,{etat:"bloque",phase:H.phase,joueurs:[]});return;}
@@ -1036,12 +1067,15 @@ function rendreJoueur(){boutonMuet();
     $("app").innerHTML=h+boutonChanger();return;
   }
   if(v.role){
-    h+=`<div class="card center"><div class="small">Ton rôle secret — ne le montre à personne !${v.maire?" · 🎖️ Tu es le maire : ta voix compte double !":""}</div>
-    ${P.roleVisible?`<div class="role">${ROLES[v.role].nom}</div><p>${ROLES[v.role].desc}</p>
+    h+=`<div class="card center"><div class="small">Ton rôle secret — ne le montre à personne !</div>
+    ${P.roleVisible?`<div class="role">${ROLES[v.role].nom}</div>
+      <p><b>✨ Ton pouvoir :</b> ${ROLES[v.role].desc}</p>
+      ${ROLES[v.role].quand?`<p class="small">🕐 ${ROLES[v.role].quand}</p>`:""}
+      ${v.maire?`<p>🎖️ <b>Tu es aussi le maire :</b> ta voix compte double au vote du village. Si tu meurs, tu désignes ton successeur sur ta tablette.</p>`:""}
       ${v.meute?`<p>🐺 Ta meute : ${esc(v.meute.join(", "))}</p>`:""}
-      ${v.amoureux?`<p>💘 Tu es amoureux de ${esc(v.amoureux)}. Si l'un de vous meurt, l'autre meurt aussi !</p>`:""}`
-      :`<div class="role">🙈 Rôle caché</div>`}
-    <button class="ghost" onclick="P.roleVisible=!P.roleVisible;rendreJoueur()">${P.roleVisible?"Cacher mon rôle":"👁 Voir mon rôle"}</button></div>`;
+      ${v.amoureux?`<p>💘 Tu es amoureux de ${esc(v.amoureux)}. Si l'un de vous meurt, l'autre meurt aussi ! Si vous restez seuls tous les deux à la fin, vous gagnez.</p>`:""}`
+      :`<div class="role">🙈 Rôle caché</div><p class="small">Appuie sur le bouton quand personne ne regarde ton écran : tu verras ton rôle et l'explication de ton pouvoir.</p>`}
+    <button class="gros" onclick="P.roleVisible=!P.roleVisible;rendreJoueur()">${P.roleVisible?"🙈 Cacher mon rôle":"👁 Mon rôle / Mon pouvoir"}</button></div>`;
   }
   if(v.etat==="attente"||v.phase==="salon"){
     h+=`<div class="card center"><div class="moon">🌙</div><div class="etat">Tu es dans le salon !</div>

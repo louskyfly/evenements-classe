@@ -145,6 +145,9 @@ let vue=params.get("vue")||"";
 let salle=(params.get("salle")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
 const moi=Math.random().toString(36).slice(2,10);
 let clients=[],topic="",topicClaim="",topicVerrou="",connecte=false,lienBloque=false;
+/* ON/OFF du hub de lou (global) + verrou de la salle : bloqué si l'un des deux est fermé. */
+let verrouSalle=false,lienGlobalFerme=false;
+const TOPIC_LIEN_DESSINE="evenements209/liens/dessine";
 const vus=new Set();
 let chronoFin=0,chronoTimer=null,motActuel="",dernierMot=-1;
 /* QR code écran : caché automatiquement quand un dessinateur dessine,
@@ -190,13 +193,15 @@ function connecter(){
   BROKERS.forEach((url,i)=>{
     const c=mqtt.connect(url,{clientId:"dessine209-"+moi+"-"+i,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
     c.on("connect",()=>{
-      c.subscribe([topic,topicClaim,topicVerrou],{qos:0});
+      c.subscribe([topic,topicClaim,topicVerrou,TOPIC_LIEN_DESSINE],{qos:0});
       if(!connecte){connecte=true;majEtat();if(vue==="dessin")pretDessin();}
       if(jAiLaMain)publierClaim();
     });
     c.on("message",(t,payload)=>{
       if(t===topicClaim){gererClaim(payload.toString());return}
       if(t===topicVerrou){gererVerrou(payload.toString());return}
+      if(t===TOPIC_LIEN_DESSINE){try{const m=JSON.parse(payload.toString());
+        if(typeof m.ouvert==="boolean"){lienGlobalFerme=!m.ouvert;lienBloque=verrouSalle||lienGlobalFerme;majVerrou();}}catch(e){}return}
       let m;try{m=JSON.parse(payload.toString())}catch(e){return}
       if(!m||m.de===moi)return;
       if(m.id){if(vus.has(m.id))return;vus.add(m.id);if(vus.size>5000)vus.clear()}
@@ -299,9 +304,12 @@ function pretDessin(){
 /* Verrou du lien, contrôlé par lou depuis l'écran de la salle (comme Clio).
    Bloqué = aucun NOUVEAU dessinateur ; celui qui dessine déjà n'est pas coupé. */
 function basculerVerrou(){
-  lienBloque=!lienBloque;
-  const s=JSON.stringify({bloque:lienBloque,quand:Date.now()});
+  verrouSalle=!verrouSalle;lienBloque=verrouSalle||lienGlobalFerme;
+  const s=JSON.stringify({bloque:verrouSalle,quand:Date.now()});
   clients.forEach(c=>{if(c.connected)c.publish(topicVerrou,s,{qos:0,retain:true})});
+  /* Synchronise l'interrupteur ON/OFF « Dessine » du hub de lou. */
+  const g=JSON.stringify({ouvert:!verrouSalle,quand:Date.now()});
+  clients.forEach(c=>{if(c.connected)c.publish(TOPIC_LIEN_DESSINE,g,{qos:0,retain:true})});
   majVerrou();
 }
 function majVerrou(){
@@ -322,8 +330,9 @@ function majVerrou(){
   }
 }
 function gererVerrou(txt){
-  if(!txt){lienBloque=false;majVerrou();return}
-  try{lienBloque=!!JSON.parse(txt).bloque}catch(e){return}
+  if(!txt){verrouSalle=false;lienBloque=lienGlobalFerme;majVerrou();return}
+  try{verrouSalle=!!JSON.parse(txt).bloque}catch(e){return}
+  lienBloque=verrouSalle||lienGlobalFerme;
   majVerrou();
 }
 function avoirMonMot(){
