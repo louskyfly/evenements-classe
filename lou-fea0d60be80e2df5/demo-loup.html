@@ -8,6 +8,11 @@ h1{text-align:center;margin:6px 0}.sub{text-align:center;color:#d8c493}
 button{font:800 16px system-ui;border:0;border-radius:999px;padding:12px 18px;background:#ffbe3d;color:#161616;cursor:pointer}
 button.ghost{background:#3a2a55;color:#f3dfae}select{font-size:16px;padding:10px;border-radius:999px}
 #etape{text-align:center;font-size:20px;font-weight:900;min-height:28px}
+#sonGate{max-width:760px;margin:14px auto;text-align:center;background:linear-gradient(160deg,#f7e8c3,#ecd9a8);color:#3a2410;border:3px solid #8a6428;border-radius:22px;padding:18px;box-shadow:0 14px 40px #000a}
+#sonGate p{margin:0 0 12px;font-size:19px;font-weight:700}
+#btnSonGrand{font-size:24px;padding:18px 34px;background:#b71c1c;color:#fff;box-shadow:0 8px 24px #0008}
+#sonGate.ok{background:linear-gradient(160deg,#d9f2c2,#b7e39a);border-color:#4c7a2e}
+#btnSon.actif{background:#4c7a2e;color:#fff}
 #vues{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;max-width:1280px;margin:auto}
 @media(max-width:820px){#vues{grid-template-columns:1fr}}
 .panneau{border:3px solid #8a6428;border-radius:20px;overflow:hidden;min-height:520px;position:relative}
@@ -50,8 +55,10 @@ button.ghost{background:#3a2a55;color:#f3dfae}select{font-size:16px;padding:10px
 <button id="btnStep" class="ghost">⏭️ Phase suivante</button>
 <button id="btnRestart" class="ghost">🔁 Recommencer</button>
 <label>Vitesse <select id="vitesse"><option value="4200">Lente</option><option value="2800" selected>Normale</option><option value="1500">Rapide</option></select></label>
-<button id="btnSon" class="ghost">🔊 Activer le son</button>
+<button id="btnSon" class="ghost">🔇 Son coupé</button>
 </div>
+<div id="sonGate"><p>👆 Sur iPad, touche d'abord ce gros bouton : il débloque les sons de la démo.</p>
+<button id="btnSonGrand">🔊 Activer le son</button></div>
 <div id="etape"></div>
 <div id="vues">
 <section class="panneau" id="mur"><h2>🖥️ ÉCRAN DE LA CLASSE — ambiance feu de camp</h2>
@@ -130,14 +137,31 @@ function montrer(i){
 function avancer(){if(idx>=ETAPES.length-1){pause();return;}montrer(idx+1);}
 function pause(){lecture=false;clearTimeout(timer);$("btnPlay").textContent="▶️ Lecture";}
 function boucle(){if(!lecture)return;timer=setTimeout(()=>{avancer();if(idx<ETAPES.length-1)boucle();else pause();},+$("vitesse").value);}
-$("btnPlay").onclick=()=>{if(lecture)return pause();if(idx>=ETAPES.length-1)montrer(0);
+$("btnPlay").onclick=()=>{
+ if(lecture)return pause();
+ if(!sonOn){$("sonGate").scrollIntoView({behavior:"smooth",block:"center"});
+   $("btnSonGrand").focus();return;}
+ if(idx>=ETAPES.length-1)montrer(0);else montrer(idx);
  lecture=true;$("btnPlay").textContent="⏸️ Pause";boucle();};
 $("btnStep").onclick=()=>{pause();avancer();};
 $("btnRestart").onclick=()=>{pause();montrer(0);};
-$("btnSon").onclick=()=>{sonOn=!sonOn;
- if(window.Media209){if(sonOn){Media209.activer();Media209.setVolume(.5);Media209.boucle("feu",true);}
-   else Media209.couper();}
- $("btnSon").textContent=sonOn?"🔇 Couper le son":"🔊 Activer le son";};
+async function basculerSon(){
+ sonOn=!sonOn;
+ if(window.Media209){
+   if(sonOn){await Media209.activer();Media209.setVolume(.5);
+     Media209.boucle("feu",true);Media209.jouer("cloche");}
+   else Media209.couper();
+ }
+ $("btnSon").textContent=sonOn?"🔊 Son activé — couper":"🔇 Son coupé";
+ $("btnSon").className=sonOn?"actif":"ghost";
+ $("sonGate").className=sonOn?"ok":"";
+ $("sonGate").querySelector("p").textContent=sonOn?
+   "✅ Son activé ! Tu dois entendre le feu et la cloche. Appuie maintenant sur ▶️ Lecture.":
+   "👆 Sur iPad, touche d'abord ce gros bouton : il débloque les sons de la démo.";
+ $("btnSonGrand").textContent=sonOn?"🔇 Couper le son":"🔊 Activer le son";
+}
+$("btnSon").onclick=basculerSon;
+$("btnSonGrand").onclick=basculerSon;
 if(window.Media209){Media209.installerCSS();Media209.installerVideoFeu($("mur"));
  $("creditsDemo").textContent=Media209.CREDITS;}
 montrer(0);

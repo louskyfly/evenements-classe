@@ -18,28 +18,47 @@ const SONS={
   victoire: {url:W+"3/32/Sound_Effects_-_Applause_after_a_concert.ogg/Sound_Effects_-_Applause_after_a_concert.ogg.mp3", vol:.5, max:7000},
   vote:     {url:W+"b/b4/Sting.ogg/Sting.ogg.mp3", vol:.5}
 };
-let actif=false, volumeGlobal=.5; const lecteurs={};
+let actif=false, volumeGlobal=.5, deblocage=null; const lecteurs={};
 function lecteur(nom){
   if(lecteurs[nom])return lecteurs[nom];
   const s=SONS[nom]; if(!s)return null;
   const a=new Audio(s.url); a.preload="auto"; a.loop=!!s.boucle;
-  a.volume=Math.min(1,(s.vol||.5)*volumeGlobal*2*.5);
+  a.volume=Math.min(1,volumeGlobal); /* volume du jeu ~50 % par défaut */
   lecteurs[nom]=a; return a;
 }
-function activer(){actif=true;Object.keys(SONS).forEach(n=>{try{lecteur(n).load();}catch(e){}});}
+/* iPad/iPhone : Safari n'autorise un son que s'il a été lancé pendant un toucher.
+   On débloque donc CHAQUE lecteur dans le geste du bouton « Activer le son »
+   (lecture muette éclair puis pause), sinon les play() différés sont refusés. */
+function activer(){
+  actif=true;
+  const promesses=Object.keys(SONS).map(n=>{
+    const a=lecteur(n); if(!a)return Promise.resolve(false);
+    try{
+      a.muted=true;
+      const p=a.play();
+      return Promise.resolve(p).then(()=>{try{a.pause();a.currentTime=0;}catch(e){}
+        a.muted=false;return true;}).catch(()=>{a.muted=false;return false;});
+    }catch(e){a.muted=false;return Promise.resolve(false);}
+  });
+  deblocage=Promise.all(promesses).then(r=>r.some(Boolean));
+  return deblocage;
+}
 function couper(){actif=false;Object.values(lecteurs).forEach(a=>{try{a.pause();}catch(e){}});}
 function estActif(){return actif;}
 function setVolume(v){volumeGlobal=Math.max(0,Math.min(1,v));
-  Object.entries(lecteurs).forEach(([n,a])=>{a.volume=Math.min(1,(SONS[n].vol||.5)*volumeGlobal);});}
+  Object.values(lecteurs).forEach(a=>{a.volume=volumeGlobal;});}
 function jouer(nom,delai){
   if(!actif)return; const a=lecteur(nom); if(!a)return;
-  const go=()=>{try{if(!a.loop)a.currentTime=0;a.play().catch(()=>{});
+  const go=()=>{if(!actif)return;try{if(!a.loop)a.currentTime=0;a.play().catch(()=>{});
     if(SONS[nom].max){clearTimeout(a._stop);a._stop=setTimeout(()=>{try{a.pause();}catch(e){}},SONS[nom].max);}}catch(e){}};
-  if(delai)setTimeout(go,delai); else go();
+  const lance=()=>{if(delai)setTimeout(go,delai); else go();};
+  if(deblocage)deblocage.then(lance); else lance();
 }
 function boucle(nom,on){
   const a=lecteur(nom); if(!a)return;
-  if(on&&actif){a.play().catch(()=>{});} else {try{a.pause();}catch(e){}}
+  if(on&&actif){const go=()=>{if(actif)a.play().catch(()=>{});};
+    if(deblocage)deblocage.then(go); else go();}
+  else {try{a.pause();}catch(e){}}
 }
 /* Vidéo feu de camp plein fond, boucle fluide, image de secours si elle ne charge pas. */
 function installerVideoFeu(parent){
