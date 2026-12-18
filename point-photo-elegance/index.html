@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Point Photo Élégance — Écran géant</title>
+<meta name="theme-color" content="#14100c">
+<style>
+:root{--noir:#14100c;--creme:#f6efe3;--or:#c9a24b;--or2:#e8cf8f;--rouge:#7a1f2b;--muted:#b9ab90;--carte:#201913;--ok:#3fae6a;--ko:#c0392b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,'Times New Roman',serif;background:radial-gradient(1200px 700px at 50% -10%,#3a2c1a,var(--noir) 65%);color:var(--creme);min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+.vue{display:none}.vue.actif{display:block}
+.or{color:var(--or2)}
+/* ---------- accueil ---------- */
+#vue-accueil{max-width:860px;margin:0 auto;padding:6vh 20px;text-align:center}
+.surtitre{letter-spacing:.35em;text-transform:uppercase;color:var(--or);font-size:13px}
+h1{font-size:clamp(38px,7vw,68px);font-weight:400;margin:14px 0 6px}
+h1 em{color:var(--or2)}
+.sous{color:var(--muted);font-size:18px;margin-bottom:36px}
+.cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;text-align:left}
+.carte{background:linear-gradient(160deg,#2a2116,var(--carte));border:1px solid #4a3a22;border-radius:18px;padding:24px;color:var(--creme);text-decoration:none;display:block;transition:.2s}
+.carte:hover{border-color:var(--or);transform:translateY(-3px)}
+.carte .ico{font-size:34px}.carte h2{font-weight:400;font-size:24px;margin:10px 0 6px}
+.carte p{color:var(--muted);font-size:15px;line-height:1.45}
+.planb{margin-top:34px;background:#1c160f;border:1px dashed #5a472a;border-radius:16px;padding:20px;text-align:left;color:var(--muted);line-height:1.6;font-size:15px}
+.planb b{color:var(--or2)}
+/* ---------- écran géant ---------- */
+#vue-ecran{height:100vh;height:100dvh;display:none;flex-direction:column;overflow:hidden}
+#vue-ecran.actif{display:flex}
+.barre{display:flex;align-items:center;gap:18px;padding:14px 26px;border-bottom:1px solid #3d2f1c}
+.barre .titre{font-size:clamp(20px,3vw,34px);letter-spacing:.06em}
+.barre .etat{margin-left:auto;color:var(--muted);font-size:16px;text-align:right}
+.scene{flex:1;display:flex;align-items:center;justify-content:center;gap:3vw;padding:2vh 3vw;min-height:0}
+.cadre{background:var(--creme);padding:14px 14px 54px;border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 0 6px #2c2113,0 0 0 8px var(--or);max-height:100%;position:relative;transform:rotate(-.6deg)}
+.cadre img{display:block;max-height:calc(100dvh - 300px);max-width:62vw;border-radius:3px;object-fit:cover}
+.cadre .legende{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#33270f;font-size:clamp(20px,2.6vw,32px);font-style:italic}
+.attente{text-align:center;color:var(--muted)}
+.attente .gros{font-size:clamp(34px,5vw,58px);color:var(--creme);margin-bottom:12px}
+.panneau-qr{background:#fbf7ec;color:#241a0c;border-radius:18px;padding:18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.panneau-qr h3{font-weight:400;font-size:20px;margin-bottom:10px}
+.panneau-qr p{font-size:14px;color:#6b5a38;margin-top:10px;max-width:210px}
+.pied{display:flex;gap:14px;align-items:center;padding:12px 26px;border-top:1px solid #3d2f1c;color:var(--muted);font-size:16px}
+.pied .sp{flex:1}
+.btn{background:linear-gradient(160deg,#3a2c17,#241a0d);color:var(--or2);border:1px solid var(--or);border-radius:999px;padding:10px 22px;font-size:16px}
+.btn:hover{background:#4a3820}
+.btn.plein{background:linear-gradient(160deg,var(--or2),var(--or));color:#241a0c;font-weight:bold}
+.btn:disabled{opacity:.4;cursor:default}
+.podium-scene{display:none;flex:1;align-items:flex-end;justify-content:center;gap:2vw;padding:4vh 3vw}
+.podium-scene.actif{display:flex}
+.marche{text-align:center;width:min(26vw,330px)}
+.marche img{width:100%;aspect-ratio:4/5;object-fit:cover;border:4px solid var(--or);border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.marche .nom{font-size:clamp(18px,2.4vw,30px);margin:10px 0 2px}
+.marche .votes{color:var(--or2);font-size:18px}
+.marche .socle{margin-top:12px;background:linear-gradient(180deg,#4a3820,#2a1f10);border:1px solid var(--or);border-radius:10px 10px 0 0;display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--or2)}
+/* ---------- pages téléphone ---------- */
+.page{max-width:560px;margin:0 auto;padding:26px 18px 60px}
+.page h1{font-size:38px;text-align:center}
+.page .sous{text-align:center;font-size:16px;margin-bottom:22px}
+label{display:block;color:var(--or2);margin:16px 0 6px;font-size:16px}
+input[type=text]{width:100%;padding:14px 16px;border-radius:12px;border:1px solid #5a472a;background:#1c160f;color:var(--creme);font-size:18px}
+input[type=file]{width:100%;padding:16px;border:2px dashed #5a472a;border-radius:14px;background:#1c160f;color:var(--creme);font-size:16px}
+.apercu{width:100%;border-radius:14px;border:3px solid var(--or);margin-top:14px;display:none}
+.grosbtn{width:100%;padding:18px;font-size:20px;border-radius:999px;margin-top:22px}
+.msg{margin-top:16px;padding:14px 16px;border-radius:12px;line-height:1.5;display:none}
+.msg.ok{display:block;background:#17301f;border:1px solid var(--ok)}
+.msg.info{display:block;background:#2a2110;border:1px solid var(--or)}
+.msg.ko{display:block;background:#33150f;border:1px solid var(--ko)}
+/* ---------- validation lou ---------- */
+#vue-lou{max-width:980px;margin:0 auto;padding:24px 18px 70px}
+#vue-lou h1{font-size:36px}
+.controles{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.photo-carte{background:var(--carte);border:1px solid #4a3a22;border-radius:14px;overflow:hidden}
+.photo-carte img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.photo-carte .infos{padding:10px 12px}
+.photo-carte .qui{font-size:18px}
+.badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--or);color:var(--or2);margin-left:6px;vertical-align:2px}
+.badge.att{border-color:#8a7a55;color:var(--muted)}.badge.aff{background:var(--or);color:#241a0c}
+.photo-carte .actions{display:flex;gap:8px;padding:0 12px 12px}
+.photo-carte .actions button{flex:1;padding:10px;border-radius:10px;border:1px solid #5a472a;background:#2a2116;color:var(--creme);font-size:15px}
+.photo-carte .actions .oui{background:#17301f;border-color:var(--ok)}
+.photo-carte .actions .non{background:#33150f;border-color:var(--ko)}
+h2.section{font-weight:400;margin:28px 0 12px;font-size:24px;color:var(--or2)}
+.vide{color:var(--muted);font-style:italic}
+/* ---------- vote ---------- */
+.vote-carte{display:flex;gap:14px;align-items:center;background:var(--carte);border:1px solid #4a3a22;border-radius:14px;padding:10px;margin-bottom:12px;width:100%;color:var(--creme);text-align:left}
+.vote-carte img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:2px solid var(--or)}
+.vote-carte .qui{font-size:20px}
+.vote-carte .nb{color:var(--or2);font-size:16px}
+.vote-carte .coeur{margin-left:auto;font-size:30px;opacity:.35}
+.vote-carte.choisi{border-color:var(--or2);background:#33270f}
+.vote-carte.choisi .coeur{opacity:1}
+/* ---------- démo ---------- */
+#vue-demo{max-width:1180px;margin:0 auto;padding:24px 18px 60px}
+#vue-demo h1{font-size:36px;text-align:center}
+.demo-scene{display:grid;grid-template-columns:1.7fr 1fr;gap:18px;margin-top:20px}
+@media(max-width:820px){.demo-scene{grid-template-columns:1fr}}
+.demo-ecran{background:radial-gradient(700px 400px at 50% -10%,#3a2c1a,var(--noir));border:2px solid var(--or);border-radius:18px;min-height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;text-align:center;position:relative;overflow:hidden}
+.demo-tel{background:#1c160f;border:2px solid #5a472a;border-radius:26px;padding:18px;min-height:440px}
+.demo-tel h3{font-weight:400;color:var(--or2);margin-bottom:12px;text-align:center}
+.demo-etape{text-align:center;font-size:19px;color:var(--or2);margin-top:18px;min-height:28px}
+.demo-controles{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.mini{width:100%;border-radius:10px;border:2px solid var(--or);aspect-ratio:4/3;object-fit:cover}
+</style>
+</head>
+<body>
+
+<!-- ===== ACCUEIL (lou / club) ===== -->
+<section id="vue-accueil" class="vue">
+  <div class="surtitre">Journée de l'élégance</div>
+  <h1>Point Photo <em>Élégance</em></h1>
+  <p class="sous">Les photos du point photo, affichées une par une sur l'écran géant.<br>Rien ne s'affiche sans la validation de lou.</p>
+  <div class="cartes">
+    <a class="carte" id="lien-ecran" href="#"><div class="ico">🖥️</div><h2>Écran géant</h2><p>À ouvrir sur l'ordinateur branché à l'écran géant, en plein écran. Affiche les photos validées, le QR code et le podium.</p></a>
+    <a class="carte" id="lien-lou" href="#"><div class="ico">👑</div><h2>Validation de lou</h2><p>Sur ton iPad : accepter ou refuser chaque photo, choisir l'ordre, pause, photo suivante, lancer le podium.</p></a>
+    <a class="carte" id="lien-envoi" href="#"><div class="ico">📸</div><h2>Envoyer une photo</h2><p>Le lien du QR code : les élèves prennent ou choisissent leur photo, prénom + classe, et envoient.</p></a>
+    <a class="carte" id="lien-vote" href="#"><div class="ico">🗳️</div><h2>Vote du public</h2><p>Chacun vote sur son téléphone pour la photo la plus élégante. Résultats en direct.</p></a>
+    <a class="carte" id="lien-demo" href="#"><div class="ico">🎬</div><h2>Démo automatique</h2><p>Une fausse partie complète pour montrer au club photo comment ça se passera le jour J.</p></a>
+  </div>
+  <div class="planb">
+    <b>Plan B si le wifi du lycée tombe :</b> tout passe par Internet, donc les téléphones en 4G/5G continuent de marcher même sans le wifi du lycée.
+    Si l'écran géant perd Internet, il garde la dernière photo affichée ; lou peut brancher l'ordinateur de l'écran en partage de connexion depuis son téléphone.
+    En dernier secours : le club photo garde les photos sur son appareil et on fait défiler le dossier en plein écran, vote à main levée.
+  </div>
+</section>
+
+<!-- ===== ÉCRAN GÉANT ===== -->
+<section id="vue-ecran" class="vue">
+  <div class="barre">
+    <div class="titre">✨ Point Photo <span class="or">Élégance</span></div>
+    <div class="etat" id="ecran-etat">Connexion…</div>
+  </div>
+  <div class="scene" id="ecran-scene">
+    <div id="ecran-photo-zone">
+      <div class="attente" id="ecran-attente">
+        <div class="gros">📸 À vos plus belles poses !</div>
+        <p style="font-size:20px">Scanne le QR code, envoie ta photo,<br>elle apparaîtra ici en grand.</p>
+      </div>
+      <div class="cadre" id="ecran-cadre" style="display:none">
+        <img id="ecran-img" alt="Photo élégance">
+        <div class="legende" id="ecran-legende"></div>
+      </div>
+    </div>
+    <div class="panneau-qr">
+      <h3>📸 Envoie ta photo</h3>
+      <div id="qr-envoi"></div>
+      <p>Scanne, pose, envoie.<br>Lou valide, puis tu apparais en grand !</p>
+      <h3 style="margin-top:16px">🗳️ Vote</h3>
+      <div id="qr-vote"></div>
+    </div>
+  </div>
+  <div class="podium-scene" id="ecran-podium"></div>
+  <div class="pied">
+    <span id="ecran-file">File d'attente : 0 photo</span>
+    <span class="sp"></span>
+    <span id="ecran-votes"></span>
+    <button class="btn" onclick="pleinEcran()">⛶ Plein écran</button>
+  </div>
+</section>
+
+<!-- ===== ENVOI ÉLÈVE ===== -->
+<section id="vue-envoi" class="vue page">
+  <div class="surtitre" style="text-align:center">Journée de l'élégance</div>
+  <h1>📸 Ta photo</h1>
+  <p class="sous">Pose au point photo, envoie, et regarde l'écran géant :<br>ta photo va apparaître en grand ✨</p>
+  <label for="envoi-photo">1. Prends ou choisis ta photo</label>
+  <input type="file" id="envoi-photo" accept="image/*" capture="environment">
+  <img class="apercu" id="envoi-apercu" alt="Aperçu">
+  <label for="envoi-prenom">2. Ton prénom</label>
+  <input type="text" id="envoi-prenom" placeholder="Ex : Emma" maxlength="30" autocomplete="off">
+  <label for="envoi-classe">3. Ta classe</label>
+  <input type="text" id="envoi-classe" placeholder="Ex : 209" maxlength="20" autocomplete="off">
+  <button class="btn plein grosbtn" id="envoi-btn" onclick="envoyerPhoto()">✨ Envoyer ma photo</button>
+  <div class="msg" id="envoi-msg"></div>
+  <p style="color:var(--muted);margin-top:22px;line-height:1.6;font-size:14px">Ta photo est d'abord vue par lou, qui la valide avant l'affichage sur l'écran géant. Garde cette page ouverte : on te dira quand elle passe. Pour récupérer ta photo, garde l'original sur ton téléphone, c'est la plus belle qualité.</p>
+</section>
+
+<!-- ===== VALIDATION LOU ===== -->
+<section id="vue-lou" class="vue">
+  <div class="surtitre">Contrôle de lou — ne pas projeter</div>
+  <h1>👑 Validation des photos</h1>
+  <p style="color:var(--muted)" id="lou-etat">Connexion…</p>
+  <div class="controles">
+    <button class="btn plein" onclick="photoSuivante()">▶ Photo suivante</button>
+    <button class="btn" id="btn-pause" onclick="basculerPause()">⏸ Pause</button>
+    <button class="btn" id="btn-auto" onclick="basculerAuto()">🔁 Défilement auto : oui</button>
+    <button class="btn" onclick="lancerPodium()">🏆 Lancer le podium</button>
+    <button class="btn" onclick="retourPhotos()">📸 Revenir aux photos</button>
+    <button class="btn" onclick="toutEffacer()">🗑 Tout effacer</button>
+  </div>
+  <p style="color:var(--muted);line-height:1.6">Ordre d'affichage = ordre d'acceptation. « Afficher maintenant » fait passer une photo devant tout le monde. Le vote se fait sur les photos acceptées.</p>
+  <h2 class="section">⏳ En attente de ta validation <span id="nb-attente"></span></h2>
+  <div class="grille" id="grille-attente"></div>
+  <h2 class="section">✅ Acceptées (file d'affichage + vote) <span id="nb-acceptees"></span></h2>
+  <div class="grille" id="grille-acceptees"></div>
+</section>
+
+<!-- ===== VOTE ===== -->
+<section id="vue-vote" class="vue page">
+  <div class="surtitre" style="text-align:center">Journée de l'élégance</div>
+  <h1>🗳️ La plus élégante</h1>
+  <p class="sous">Touche ta photo préférée. Tu peux changer d'avis jusqu'au podium.</p>
+  <div id="vote-liste"><p class="vide" style="text-align:center">En attente des premières photos validées…</p></div>
+  <div class="msg" id="vote-msg"></div>
+</section>
+
+<!-- ===== DÉMO ===== -->
+<section id="vue-demo" class="vue">
+  <div class="surtitre" style="text-align:center">Fausse partie — aucun élève réel</div>
+  <h1>🎬 Démo du point photo</h1>
+  <div class="demo-etape" id="demo-etape">Appuie sur Lecture pour voir le déroulé complet.</div>
+  <div class="demo-scene">
+    <div class="demo-ecran" id="demo-ecran">
+      <div style="font-size:30px">✨ Point Photo <span class="or">Élégance</span></div>
+      <p style="color:var(--muted);margin-top:10px">L'écran géant attend les premières photos…</p>
+    </div>
+    <div class="demo-tel" id="demo-tel">
+      <h3>📱 Téléphone / iPad de lou</h3>
+      <p style="color:var(--muted);line-height:1.6">Ici, on verra tour à tour : l'envoi d'une photo, ta validation, puis les votes du public.</p>
+    </div>
+  </div>
+  <div class="demo-controles">
+    <button class="btn plein" id="demo-play" onclick="demoPlayPause()">▶ Lecture</button>
+    <button class="btn" onclick="demoEtapeSuivante()">⏭ Étape suivante</button>
+    <button class="btn" onclick="demoRecommencer()">↺ Recommencer</button>
+  </div>
+  <div class="planb">
+    <b>Plan B wifi :</b> les téléphones en 4G/5G marchent sans le wifi du lycée. Si l'écran perd Internet, il garde la dernière photo ; partage de connexion depuis ton téléphone pour le rebrancher. Dernier secours : défilement du dossier du club photo en plein écran + vote à main levée.
+  </div>
+</section>
+
+<script src="../vendor/mqtt.min.js"></script>
+<script src="../vendor/qrcode.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const vue=params.get("vue")||"accueil";
+const salle=(params.get("salle")||"elegance").replace(/[^a-zA-Z0-9-]/g,"")||"elegance";
+const base=location.origin+location.pathname;
+const lien=v=>base+"?vue="+v+"&salle="+encodeURIComponent(salle);
+$("lien-ecran").href=lien("ecran");$("lien-lou").href=lien("lou");
+$("lien-envoi").href=lien("envoi");$("lien-vote").href=lien("vote");$("lien-demo").href=lien("demo");
+document.querySelectorAll(".vue").forEach(s=>s.classList.remove("actif"));
+const section=$("vue-"+vue)||$("vue-accueil");section.classList.add("actif");
+function pleinEcran(){const el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen();}
+function echapper(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* ---------- relais temps réel : 3 brokers, comme Dessine / Loup-Garou ---------- */
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+const TOPIC="pointphoto/elegance/"+salle;
+const moi=Math.random().toString(36).slice(2,9);
+let clients=[],connecte=false;const vus=new Set();
+function connecter(surMessage,surEtat){
+  BROKERS.forEach((url,i)=>{
+    const c=mqtt.connect(url,{clientId:"ppe-"+vue+"-"+moi+"-"+i,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
+    clients.push(c);
+    c.on("connect",()=>{
+      c.subscribe([TOPIC,TOPIC+"/affiche",TOPIC+"/etat",TOPIC+"/votes",TOPIC+"/podium"],{qos:0});
+      if(!connecte){connecte=true;if(surEtat)surEtat(true);}
+    });
+    c.on("message",(t,payload)=>{
+      const txt=payload.toString();if(!txt)return;
+      let m;try{m=JSON.parse(txt);}catch(e){return;}
+      if(m.id){if(vus.has(m.id))return;vus.add(m.id);if(vus.size>600)vus.clear();}
+      surMessage(t,m);
+    });
+  });
+}
+function envoyer(m){m.id=moi+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);m.de=moi;
+  const s=JSON.stringify(m);clients.forEach(c=>{if(c.connected)c.publish(TOPIC,s,{qos:0});});}
+function publierRetenu(sous,m){m.id=moi+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+  const s=JSON.stringify(m);clients.forEach(c=>{if(c.connected)c.publish(TOPIC+"/"+sous,s,{qos:0,retain:true});});}
+
+/* ---------- ÉCRAN GÉANT ---------- */
+if(vue==="ecran"){
+  new QRCode($("qr-envoi"),{text:lien("envoi"),width:170,height:170,correctLevel:QRCode.CorrectLevel.M});
+  new QRCode($("qr-vote"),{text:lien("vote"),width:120,height:120,correctLevel:QRCode.CorrectLevel.M});
+  connecter((t,m)=>{
+    if(t===TOPIC+"/affiche"&&m.type==="affiche"){
+      if(m.photo){
+        $("ecran-attente").style.display="none";$("ecran-cadre").style.display="block";
+        $("ecran-img").src=m.photo.img;
+        $("ecran-legende").textContent=m.photo.prenom+(m.photo.classe?" · "+m.photo.classe:"");
+      }else{$("ecran-cadre").style.display="none";$("ecran-attente").style.display="block";}
+      $("ecran-scene").style.display="flex";$("ecran-podium").classList.remove("actif");
+    }
+    if(t===TOPIC+"/etat"&&m.type==="etat"){
+      $("ecran-file").textContent="File d'attente : "+m.file+" photo"+(m.file>1?"s":"")+(m.pause?" · ⏸ pause":"");
+    }
+    if(t===TOPIC+"/votes"&&m.type==="votes"){
+      const total=Object.values(m.compteurs||{}).reduce((a,b)=>a+b,0);
+      $("ecran-votes").textContent=total?("🗳️ "+total+" vote"+(total>1?"s":"")+" pour la plus élégante"):"";
+    }
+    if(t===TOPIC+"/podium"&&m.type==="podium"&&m.top&&m.top.length){
+      const ordre=[m.top[1],m.top[0],m.top[2]].filter(Boolean);
+      const hauteurs={"0":"150px","1":"230px","2":"105px"};
+      $("ecran-podium").innerHTML=ordre.map(p=>{
+        const rang=m.top.indexOf(p);
+        return '<div class="marche"><img src="'+p.img+'" alt="">'
+          +'<div class="nom">'+["🥇","🥈","🥉"][rang]+" "+echapper(p.prenom)+(p.classe?" · "+echapper(p.classe):"")+"</div>"
+          +'<div class="votes">'+p.votes+" vote"+(p.votes>1?"s":"")+"</div>"
+          +'<div class="socle" style="height:'+hauteurs[rang]+'">'+(rang+1)+"</div></div>";
+      }).join("");
+      $("ecran-scene").style.display="none";$("ecran-podium").classList.add("actif");
+    }
+  },()=>{$("ecran-etat").innerHTML="● En direct — salle <b>"+echapper(salle)+"</b>";});
+}
+
+/* ---------- ENVOI ÉLÈVE ---------- */
+let photoData=null,monEnvoiId=null;
+if(vue==="envoi"){
+  connecter((t,m)=>{
+    if(m.type==="decision"&&m.photoId===monEnvoiId){
+      const msg=$("envoi-msg");
+      if(m.statut==="acceptee"){msg.className="msg ok";msg.innerHTML="✅ <b>Photo acceptée !</b> Elle va apparaître sur l'écran géant. Regarde bien, et vote pour ta préférée ensuite 🗳️";}
+      else if(m.statut==="refusee"){msg.className="msg ko";msg.innerHTML="🙏 Cette photo n'a pas été retenue pour l'écran. Tu peux en envoyer une autre, plus élégante !";}
+    }
+    if(t===TOPIC+"/affiche"&&m.type==="affiche"&&m.photo&&m.photo.id===monEnvoiId){
+      const msg=$("envoi-msg");msg.className="msg ok";
+      msg.innerHTML="🌟 <b>C'est toi, en grand, sur l'écran géant !</b> Souris, tout le monde te regarde.";
+    }
+  });
+  $("envoi-photo").addEventListener("change",e=>{
+    const f=e.target.files[0];if(!f)return;
+    const img=new Image();const url=URL.createObjectURL(f);
+    img.onload=()=>{
+      const max=900;const r=Math.min(1,max/Math.max(img.width,img.height));
+      const cv=document.createElement("canvas");
+      cv.width=Math.round(img.width*r);cv.height=Math.round(img.height*r);
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      photoData=cv.toDataURL("image/jpeg",0.72);
+      $("envoi-apercu").src=photoData;$("envoi-apercu").style.display="block";
+      URL.revokeObjectURL(url);
+    };
+    img.src=url;
+  });
+}
+function envoyerPhoto(){
+  const msg=$("envoi-msg");
+  const prenom=$("envoi-prenom").value.trim(),classe=$("envoi-classe").value.trim();
+  if(!photoData){msg.className="msg ko";msg.textContent="📸 Choisis d'abord ta photo.";return;}
+  if(!prenom){msg.className="msg ko";msg.textContent="✏️ Écris ton prénom, pour la légende sur l'écran.";return;}
+  monEnvoiId=moi+"-"+Date.now();
+  envoyer({type:"photo",photoId:monEnvoiId,prenom:prenom,classe:classe,img:photoData});
+  msg.className="msg info";
+  msg.innerHTML="⏳ <b>Photo envoyée !</b> Lou la regarde… si rien ne se passe au bout d'une minute, vérifie ta connexion et renvoie.";
+  $("envoi-btn").disabled=true;setTimeout(()=>{$("envoi-btn").disabled=false;},4000);
+}
+
+/* ---------- VALIDATION LOU ---------- */
+const photos=new Map(); // id -> {id,prenom,classe,img,statut}
+let fileAffichage=[],afficheeId=null,pause=false,auto=true,timerAuto=null;
+const votesParVotant=new Map(); // votant -> photoId
+function compteurs(){const c={};votesParVotant.forEach(pid=>{c[pid]=(c[pid]||0)+1;});return c;}
+function diffuserEtat(){
+  publierRetenu("etat",{type:"etat",file:fileAffichage.length,pause:pause});
+  const acceptees=[...photos.values()].filter(p=>p.statut==="acceptee");
+  publierRetenu("votes",{type:"votes",
+    photos:acceptees.map(p=>({id:p.id,prenom:p.prenom,classe:p.classe,img:p.img})),
+    compteurs:compteurs()});
+}
+function afficher(id){
+  afficheeId=id;
+  const p=id?photos.get(id):null;
+  publierRetenu("affiche",{type:"affiche",photo:p?{id:p.id,prenom:p.prenom,classe:p.classe,img:p.img}:null});
+  diffuserEtat();rendreLou();relancerTimer();
+}
+function relancerTimer(){
+  clearTimeout(timerAuto);
+  if(auto&&!pause&&fileAffichage.length)timerAuto=setTimeout(photoSuivante,9000);
+}
+function photoSuivante(){
+  if(!fileAffichage.length){afficher(null);return;}
+  const id=fileAffichage.shift();
+  if(afficheeId&&photos.has(afficheeId))fileAffichage.push(afficheeId); // boucle douce
+  afficher(id);
+}
+function basculerPause(){pause=!pause;$("btn-pause").textContent=pause?"▶ Reprendre":"⏸ Pause";diffuserEtat();relancerTimer();}
+function basculerAuto(){auto=!auto;$("btn-auto").textContent="🔁 Défilement auto : "+(auto?"oui":"non");relancerTimer();}
+function lancerPodium(){
+  const c=compteurs();
+  const top=[...photos.values()].filter(p=>p.statut==="acceptee")
+    .map(p=>({id:p.id,prenom:p.prenom,classe:p.classe,img:p.img,votes:c[p.id]||0}))
+    .sort((a,b)=>b.votes-a.votes).slice(0,3);
+  if(!top.length){alert("Aucune photo acceptée pour le podium.");return;}
+  clearTimeout(timerAuto);
+  publierRetenu("podium",{type:"podium",top:top});
+}
+function retourPhotos(){publierRetenu("podium",{type:"podium",top:[]});afficher(afficheeId);}
+function toutEffacer(){
+  if(!confirm("Tout effacer : photos, file, votes, écran ?"))return;
+  photos.clear();fileAffichage=[];votesParVotant.clear();
+  publierRetenu("podium",{type:"podium",top:[]});afficher(null);
+}
+function decider(id,statut){
+  const p=photos.get(id);if(!p)return;
+  p.statut=statut;
+  envoyer({type:"decision",photoId:id,statut:statut});
+  if(statut==="acceptee"&&!fileAffichage.includes(id)&&afficheeId!==id)fileAffichage.push(id);
+  if(statut==="refusee")fileAffichage=fileAffichage.filter(x=>x!==id);
+  if(!afficheeId&&fileAffichage.length&&!pause)photoSuivante();else{diffuserEtat();rendreLou();}
+}
+function afficherMaintenant(id){
+  fileAffichage=fileAffichage.filter(x=>x!==id);
+  if(afficheeId&&afficheeId!==id&&photos.has(afficheeId))fileAffichage.unshift(afficheeId);
+  afficher(id);
+}
+function rendreLou(){
+  if(vue!=="lou")return;
+  const att=[...photos.values()].filter(p=>p.statut==="attente");
+  const acc=[...photos.values()].filter(p=>p.statut==="acceptee");
+  const c=compteurs();
+  $("nb-attente").textContent="("+att.length+")";
+  $("nb-acceptees").textContent="("+acc.length+")";
+  $("grille-attente").innerHTML=att.length?att.map(p=>
+    '<div class="photo-carte"><img src="'+p.img+'" alt=""><div class="infos"><span class="qui">'
+    +echapper(p.prenom)+(p.classe?" · "+echapper(p.classe):"")+'</span><span class="badge att">en attente</span></div>'
+    +'<div class="actions"><button class="oui" onclick="decider(\''+p.id+'\',\'acceptee\')">✅ Accepter</button>'
+    +'<button class="non" onclick="decider(\''+p.id+'\',\'refusee\')">✕ Refuser</button></div></div>').join("")
+    :'<p class="vide">Aucune photo en attente. Le QR code est sur l\'écran géant.</p>';
+  $("grille-acceptees").innerHTML=acc.length?acc.map(p=>
+    '<div class="photo-carte"><img src="'+p.img+'" alt=""><div class="infos"><span class="qui">'
+    +echapper(p.prenom)+(p.classe?" · "+echapper(p.classe):"")+"</span>"
+    +(afficheeId===p.id?'<span class="badge aff">à l\'écran</span>':"")
+    +'<div style="color:var(--or2)">🗳️ '+(c[p.id]||0)+" vote"+((c[p.id]||0)>1?"s":"")+"</div></div>"
+    +'<div class="actions"><button onclick="afficherMaintenant(\''+p.id+'\')">🖥️ Afficher maintenant</button>'
+    +'<button class="non" onclick="decider(\''+p.id+'\',\'refusee\')">✕ Retirer</button></div></div>').join("")
+    :'<p class="vide">Aucune photo acceptée pour l\'instant.</p>';
+}
+if(vue==="lou"){
+  connecter((t,m)=>{
+    if(m.type==="photo"&&m.photoId&&m.img&&!photos.has(m.photoId)){
+      photos.set(m.photoId,{id:m.photoId,prenom:String(m.prenom||"Élève").slice(0,30),
+        classe:String(m.classe||"").slice(0,20),img:m.img,statut:"attente"});
+      rendreLou();
+      if(navigator.vibrate)navigator.vibrate(80);
+    }
+    if(m.type==="vote"&&m.votant&&m.photoId){votesParVotant.set(m.votant,m.photoId);diffuserEtat();rendreLou();}
+  },()=>{$("lou-etat").innerHTML="● En direct — salle <b>"+echapper(salle)+"</b>. Garde cette page ouverte : c'est elle qui reçoit les photos et les votes.";diffuserEtat();});
+  rendreLou();
+}
+
+/* ---------- VOTE ---------- */
+let monVote=localStorage.getItem("ppe-vote-"+salle)||null;
+const monVotant=localStorage.getItem("ppe-votant")||(()=>{const v=moi+"-"+Date.now();localStorage.setItem("ppe-votant",v);return v;})();
+if(vue==="vote"){
+  connecter((t,m)=>{
+    if(t===TOPIC+"/votes"&&m.type==="votes"){
+      const liste=m.photos||[],c=m.compteurs||{};
+      $("vote-liste").innerHTML=liste.length?liste.slice()
+        .sort((a,b)=>(c[b.id]||0)-(c[a.id]||0)).map(p=>
+        '<button class="vote-carte'+(monVote===p.id?" choisi":"")+'" onclick="voter(\''+p.id+'\')">'
+        +'<img src="'+p.img+'" alt=""><span><span class="qui">'+echapper(p.prenom)
+        +(p.classe?" · "+echapper(p.classe):"")+'</span><br><span class="nb">🗳️ '+(c[p.id]||0)+" vote"+((c[p.id]||0)>1?"s":"")+"</span></span>"
+        +'<span class="coeur">❤️</span></button>').join("")
+        :'<p class="vide" style="text-align:center">En attente des premières photos validées…</p>';
+    }
+    if(t===TOPIC+"/podium"&&m.type==="podium"&&m.top&&m.top.length){
+      const msg=$("vote-msg");msg.className="msg ok";
+      msg.innerHTML="🏆 <b>Podium sur l'écran géant !</b> 1. "+echapper(m.top[0].prenom)
+        +(m.top[1]?" · 2. "+echapper(m.top[1].prenom):"")+(m.top[2]?" · 3. "+echapper(m.top[2].prenom):"");
+    }
+  });
+}
+function voter(id){
+  monVote=id;localStorage.setItem("ppe-vote-"+salle,id);
+  envoyer({type:"vote",votant:monVotant,photoId:id});
+  document.querySelectorAll(".vote-carte").forEach(b=>b.classList.remove("choisi"));
+  const msg=$("vote-msg");msg.className="msg ok";msg.textContent="❤️ Vote envoyé ! Tu peux changer d'avis jusqu'au podium.";
+}
+
+/* ---------- DÉMO AUTOMATIQUE ---------- */
+const demoPhotos=[
+  {prenom:"Emma",classe:"209",img:"https://picsum.photos/seed/elegance-emma/800/1000"},
+  {prenom:"Lucas",classe:"204",img:"https://picsum.photos/seed/elegance-lucas/800/1000"},
+  {prenom:"Léa",classe:"201",img:"https://picsum.photos/seed/elegance-lea/800/1000"},
+  {prenom:"Noah",classe:"207",img:"https://picsum.photos/seed/elegance-noah/800/1000"},
+  {prenom:"Jade",classe:"209",img:"https://picsum.photos/seed/elegance-jade/800/1000"}
+];
+let demoI=-1,demoTimer=null,demoLecture=false;
+function demoEcran(html){$("demo-ecran").innerHTML=html;}
+function demoTel(html){$("demo-tel").innerHTML=html;}
+function demoPhotoEcran(p,extra){
+  demoEcran('<div style="font-size:24px;margin-bottom:14px">✨ Point Photo <span class="or">Élégance</span></div>'
+    +'<div class="cadre" style="padding:10px 10px 44px"><img src="'+p.img+'" style="max-height:340px;max-width:100%">'
+    +'<div class="legende" style="font-size:22px">'+p.prenom+" · "+p.classe+"</div></div>"
+    +(extra||""));
+}
+const demoEtapes=[
+  {t:"1. Au point photo, Emma pose devant le club photo et envoie sa photo depuis son téléphone.",
+   f(){demoTel('<h3>📱 Téléphone d\'Emma</h3><img class="mini" src="'+demoPhotos[0].img+'"><p style="margin-top:12px;line-height:1.6">Prénom : <b>Emma</b> · Classe : <b>209</b></p><button class="btn plein" style="width:100%;margin-top:12px">✨ Envoyer ma photo</button>');}},
+  {t:"2. Sur ton iPad, tu vois la photo en attente. Rien ne s'affiche sans ton accord.",
+   f(){demoTel('<h3>👑 Validation de lou</h3><img class="mini" src="'+demoPhotos[0].img+'"><p style="margin-top:12px">Emma · 209 <span class="badge att">en attente</span></p><div style="display:flex;gap:8px;margin-top:12px"><button class="btn plein" style="flex:1">✅ Accepter</button><button class="btn" style="flex:1">✕ Refuser</button></div>');}},
+  {t:"3. Tu acceptes : Emma apparaît en grand sur l'écran géant, avec son prénom et sa classe.",
+   f(){demoPhotoEcran(demoPhotos[0]);demoTel('<h3>📱 Téléphone d\'Emma</h3><div class="msg ok" style="display:block">🌟 <b>C\'est toi, en grand, sur l\'écran géant !</b></div>');}},
+  {t:"4. Les photos validées défilent une par une, toutes les 9 secondes. Tu peux mettre pause ou passer à la suivante.",
+   f(){demoPhotoEcran(demoPhotos[1],'<p style="color:var(--muted);margin-top:14px">File d\'attente : 3 photos · QR code affiché à côté</p>');
+       demoTel('<h3>👑 Validation de lou</h3><p style="line-height:1.8">▶ Photo suivante<br>⏸ Pause<br>🔁 Défilement auto : oui<br><br>⏳ En attente : 1<br>✅ Acceptées : 5</p>');}},
+  {t:"5. Pendant ce temps, tout le monde vote sur son téléphone pour la photo la plus élégante.",
+   f(){demoPhotoEcran(demoPhotos[2]);
+       demoTel('<h3>🗳️ Vote du public</h3>'+demoPhotos.slice(0,4).map((p,i)=>
+         '<div class="vote-carte'+(i===0?" choisi":"")+'"><img src="'+p.img+'"><span><span class="qui">'+p.prenom+'</span><br><span class="nb">🗳️ '+[24,17,12,9][i]+' votes</span></span><span class="coeur">❤️</span></div>').join(""));}},
+  {t:"6. À la fin, tu appuies sur « Lancer le podium » : les 3 photos les plus votées, en grand, avec la musique.",
+   f(){const top=[demoPhotos[0],demoPhotos[2],demoPhotos[4]];const ordre=[top[1],top[0],top[2]];
+       demoEcran('<div style="font-size:28px;margin-bottom:16px">🏆 Les plus élégantes</div><div style="display:flex;align-items:flex-end;gap:14px">'
+         +ordre.map(p=>{const r=top.indexOf(p);return '<div class="marche" style="width:130px"><img src="'+p.img+'"><div class="nom" style="font-size:18px">'
+           +["🥇","🥈","🥉"][r]+" "+p.prenom+'</div><div class="socle" style="height:'+[120,170,85][r]+'px;font-size:30px">'+(r+1)+"</div></div>";}).join("")+"</div>");
+       demoTel('<h3>👑 Validation de lou</h3><div class="msg ok" style="display:block">🏆 Podium affiché !<br>1. Emma · 2. Léa · 3. Jade</div><p style="color:var(--muted);margin-top:14px;line-height:1.6">Le club photo peut ensuite offrir les photos aux gagnants.</p>');}},
+  {t:"7. Et si le wifi tombe : les téléphones en 4G continuent, l'écran garde la dernière photo, partage de connexion pour le rebrancher.",
+   f(){demoEcran('<div style="font-size:30px">📶 Plan B wifi</div><p style="color:var(--muted);line-height:1.8;margin-top:14px;font-size:18px">Téléphones en 4G/5G : ça marche sans le wifi du lycée<br>Écran sans Internet : il garde la dernière photo<br>Partage de connexion de lou : l\'écran repart<br>Dernier secours : dossier du club photo en plein écran</p>');
+       demoTel('<h3>📱 Téléphone de lou</h3><p style="line-height:1.8">Partage de connexion : <b>activé</b><br>Écran géant : reconnecté ✅<br>La fête continue 🎉</p>');}}
+];
+function demoEtapeSuivante(){
+  demoI=Math.min(demoI+1,demoEtapes.length-1);
+  $("demo-etape").textContent=demoEtapes[demoI].t;
+  demoEtapes[demoI].f();
+  if(demoI>=demoEtapes.length-1)demoPause();
+}
+function demoPause(){demoLecture=false;clearTimeout(demoTimer);$("demo-play").textContent="▶ Lecture";}
+function demoPlayPause(){
+  if(demoLecture){demoPause();return;}
+  if(demoI>=demoEtapes.length-1)demoRecommencer();
+  demoLecture=true;$("demo-play").textContent="⏸ Pause";
+  const avance=()=>{if(!demoLecture)return;demoEtapeSuivante();
+    if(demoI<demoEtapes.length-1)demoTimer=setTimeout(avance,4200);};
+  avance();
+}
+function demoRecommencer(){
+  demoPause();demoI=-1;
+  $("demo-etape").textContent="Appuie sur Lecture pour voir le déroulé complet.";
+  demoEcran('<div style="font-size:30px">✨ Point Photo <span class="or">Élégance</span></div><p style="color:var(--muted);margin-top:10px">L\'écran géant attend les premières photos…</p>');
+  demoTel('<h3>📱 Téléphone / iPad de lou</h3><p style="color:var(--muted);line-height:1.6">Ici, on verra tour à tour : l\'envoi d\'une photo, ta validation, puis les votes du public.</p>');
+}
+</script>
+</body>
+</html>
