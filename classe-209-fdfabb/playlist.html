@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>🎧 Playlist collaborative — Classe 209</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#10131f;color:#fff}
+main{max-width:640px;margin:auto;padding:24px 18px 60px}
+h1{font-size:clamp(30px,7vw,44px);margin:10px 0 6px;text-align:center}
+.sub{color:#c9d1ff;text-align:center;font-size:17px;line-height:1.45}
+label{display:block;margin:18px 0 6px;font-weight:800}
+input{width:100%;padding:15px 16px;border-radius:14px;border:2px solid #343c5e;background:#1b2033;color:#fff;font-size:18px}
+input:focus{outline:3px solid #4f7bff;border-color:transparent}
+#statut{text-align:center;color:#ffd98a;font-weight:700;min-height:24px;margin:16px 0}
+.resultat{display:flex;gap:12px;align-items:center;background:#1b2033;border:1px solid #343c5e;border-radius:16px;padding:10px;margin:10px 0}
+.resultat img{width:56px;height:56px;border-radius:10px;object-fit:cover;background:#2a3150}
+.resultat .txt{flex:1;min-width:0}.resultat b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resultat span{color:#c9d1ff;font-size:14px}
+button{border:0;border-radius:999px;padding:12px 18px;background:#ffbe3d;color:#161616;font-weight:900;font-size:16px;cursor:pointer;min-height:48px}
+button:disabled{opacity:.45;cursor:default}
+#ferme{display:none;text-align:center;background:#5a2030;border:1px solid #8a3550;border-radius:18px;padding:26px 18px;margin:20px 0}
+#ferme h2{margin:0 0 8px}
+.mes{background:#16241c;border:1px solid #2c5c40;border-radius:16px;padding:12px 16px;margin:14px 0}
+.mes b{color:#b7f4c9}
+footer{text-align:center;color:#8d96b8;margin-top:34px}
+</style></head><body><main>
+<h1>🎧 Playlist collaborative</h1>
+<p class="sub">Propose tes titres pour la classe. Lou les regarde d'abord : rien n'entre dans la liste sans son accord. <b>2 titres par minute</b> maximum.</p>
+<div id="ferme"><h2>🔒 Activité fermée par lou</h2><p>Attends : dès qu'il rouvre, cette page se débloque toute seule.</p></div>
+<div id="actif">
+<label for="prenom">Ton prénom</label>
+<input id="prenom" type="text" placeholder="Prénom" autocomplete="name" maxlength="24">
+<label for="recherche">Chercher un titre ou un artiste</label>
+<input id="recherche" type="search" placeholder="Ex. titre, artiste…" autocomplete="off" enterkeyhint="search">
+<p id="statut">🔄 Connexion à la session…</p>
+<div id="mesTitres"></div>
+<div id="resultats"></div>
+</div>
+<footer>Classe 209 🎉</footer>
+</main>
+<script src="../vendor/mqtt.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const params=new URLSearchParams(location.search);
+const code=(params.get("s")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+const TOPIC_LIEN="evenements209/liens/playlist";
+const topic=code?"evenements209/playlist/"+code:"";
+let moi=localStorage.getItem("pl209-moi");
+if(!moi){moi="e"+Math.random().toString(36).slice(2,12);localStorage.setItem("pl209-moi",moi)}
+$("prenom").value=localStorage.getItem("pl209-prenom")||"";
+let ouvert=false,connecte=false,bloque=false;
+const clients=[],envois=[]; /* horodatages des propositions, limite 2/minute */
+const mesPropositions=new Map(); /* msgId -> {titre,etat} */
+function statut(t){$("statut").textContent=t}
+function majFerme(){
+  const ferme=!ouvert||bloque;
+  $("ferme").style.display=ferme?"block":"none";
+  $("actif").style.display=ferme?"none":"block";
+  if(bloque)$("ferme").querySelector("h2").textContent="🔒 Tu es bloqué pour cette session";
+}
+function rendreMes(){
+  const lignes=[...mesPropositions.values()];
+  $("mesTitres").innerHTML=lignes.length?'<div class="mes"><b>Tes propositions</b>'+lignes.map(p=>"<div>"+esc(p.titre)+" — "+esc(p.etat)+"</div>").join("")+"</div>":"";
+}
+function publier(obj){
+  const s=JSON.stringify(obj);let ok=false;
+  clients.forEach(c=>{try{if(c.connected){c.publish(topic,s);ok=true}}catch(e){}});
+  return ok;
+}
+function nom(){return ($("prenom").value.trim()||"Élève").slice(0,24)}
+$("prenom").addEventListener("input",()=>{localStorage.setItem("pl209-prenom",nom());
+  if(connecte&&ouvert)publier({type:"hello",guestId:moi,name:nom()})});
+if(!code){ouvert=false;majFerme();statut("Scanne le QR code projeté par lou.")}
+else{
+  majFerme();
+  BROKERS.forEach((url,i)=>{
+    try{
+      const c=mqtt.connect(url,{clientId:"pl209-eleve-"+moi+"-"+i,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
+      c.on("connect",()=>{
+        c.subscribe([topic,TOPIC_LIEN]);
+        if(!connecte){connecte=true;statut(ouvert?"🟢 Connecté. Cherche un titre !":"🔄 Connecté, en attente de l'ouverture par lou…");
+          publier({type:"hello",guestId:moi,name:nom()});}
+      });
+      c.on("message",(t,p)=>{
+        let m;try{m=JSON.parse(p.toString())}catch(e){return}
+        if(t===TOPIC_LIEN){if(typeof m.ouvert==="boolean"){ouvert=m.ouvert;majFerme();
+          statut(ouvert?"🟢 Activité ouverte. Cherche un titre !":"🔒 Activité fermée par lou.");}return}
+        if(!m||m.to!==moi)return;
+        const prop=m.msgId?mesPropositions.get(m.msgId):null;
+        if(m.type==="ack"&&prop){prop.etat=m.ok?(m.pending?"⏳ en attente de lou":"✅ accepté"):"❌ "+(m.text||"refusé");rendreMes();statut(m.text||prop.etat)}
+        if(m.type==="decision"&&prop){prop.etat=m.accepte?"✅ accepté par lou, dans la liste !":"❌ refusé par lou";rendreMes();statut(prop.etat)}
+        if(m.type==="blocked"){bloque=true;majFerme()}
+      });
+      clients.push(c);
+    }catch(e){}
+  });
+  setInterval(()=>{if(connecte&&ouvert&&!bloque)publier({type:"ping",guestId:moi,name:nom()})},25000);
+}
+/* Recherche catalogue libre, sans compte */
+let deb=null,seq=0;const cache=new Map();
+$("recherche").addEventListener("input",e=>{
+  const q=e.target.value.trim();clearTimeout(deb);
+  if(q.length<2){$("resultats").innerHTML="";return}
+  deb=setTimeout(async()=>{
+    const monSeq=++seq;
+    try{
+      let items=cache.get(q.toLowerCase());
+      if(!items){
+        const r=await fetch("https://itunes.apple.com/search?term="+encodeURIComponent(q)+"&media=music&entity=song&limit=12&country=FR");
+        const j=await r.json();
+        items=(j.results||[]).map(x=>({title:x.trackName||"",artist:x.artistName||"",art:(x.artworkUrl100||"").replace("100x100","200x200")})).filter(x=>x.title);
+        cache.set(q.toLowerCase(),items);
+      }
+      if(monSeq!==seq)return;
+      $("resultats").innerHTML=items.length?items.map((x,i)=>
+        '<div class="resultat">'+(x.art?'<img src="'+esc(x.art)+'" alt="">':"")+
+        '<div class="txt"><b>'+esc(x.title)+'</b><span>'+esc(x.artist)+'</span></div>'+
+        '<button data-i="'+i+'">Proposer</button></div>').join("")
+        :'<p class="sub">Aucun titre trouvé, essaie autrement.</p>';
+      $("resultats").querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>proposer(items[+b.dataset.i],b));
+    }catch(err){if(monSeq===seq)statut("Recherche impossible pour le moment, réessaie.")}
+  },350);
+});
+function proposer(x,bouton){
+  if(!ouvert){statut("🔒 Activité fermée par lou.");return}
+  if(bloque){statut("🔒 Tu es bloqué pour cette session.");return}
+  if(!connecte){statut("Pas encore connecté, attends quelques secondes.");return}
+  const maintenant=Date.now();
+  while(envois.length&&maintenant-envois[0]>60000)envois.shift();
+  if(envois.length>=2){
+    const attente=Math.ceil((60000-(maintenant-envois[0]))/1000);
+    statut("⏳ Pas plus de 2 titres par minute : réessaie dans "+attente+" s.");return;
+  }
+  const msgId=moi+"-"+maintenant.toString(36)+Math.random().toString(36).slice(2,7);
+  if(!publier({type:"add",guestId:moi,name:nom(),msgId,title:x.title,artist:x.artist,art:x.art})){
+    statut("Envoi impossible, vérifie le wifi et réessaie.");return;
+  }
+  envois.push(maintenant);
+  mesPropositions.set(msgId,{titre:x.title+" — "+x.artist,etat:"⏳ envoyé, en attente de lou"});
+  rendreMes();statut("⏳ « "+x.title+" » envoyé à lou pour validation.");
+  bouton.disabled=true;bouton.textContent="Envoyé ✓";
+}
+</script></body></html>

@@ -33,6 +33,11 @@ footer{text-align:center;color:#8d96b8;padding:30px}
 .switch input:checked+.slider{background:#14532d}
 .switch input:checked+.slider:before{content:"ON";right:auto;left:12px;color:#b7f4c9}
 .switch input:checked+.slider:after{transform:translateX(42px)}
+.plLigne{display:flex;gap:12px;align-items:center;background:#141a2e;border:1px solid #343c5e;border-radius:16px;padding:10px;margin:10px 0;flex-wrap:wrap}
+.plLigne img{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#2a3150}
+.plTxt{flex:1;min-width:160px}.plTxt b{display:block}.plTxt span{color:#c9d1ff;font-size:14px}
+.plNum{font-weight:900;font-size:20px;min-width:34px;text-align:center}
+#plQr img,#plQr canvas,#plQr table{background:#fff;padding:12px;border-radius:16px}
 </style></head><body>
 <header><h1>🎉 Événements classe 209</h1><p>🔐 Ton lien à toi seul, lou : ne le donne pas à la classe. Les élèves scannent les QR codes que tu projettes, et tu contrôles quand on fait chaque activité.</p></header>
 <main>
@@ -91,6 +96,34 @@ footer{text-align:center;color:#8d96b8;padding:30px}
 <div class="url">Le QR joueurs s'affiche dans ta vue animateur, quand tu décides. Bouton « 🔒 Bloquer le lien » dans ton panneau de contrôle animateur.</div>
 <p class="note">🖥️ <b>AirPlay :</b> si tu envoies ton iPad au mur, tout ton contrôle se voit. Deux solutions : <b>1)</b> ouvre l'écran ambiance sur l'ordinateur de la classe (recommandé) et garde ton iPad pour contrôler, sans AirPlay ; <b>2)</b> contrôle depuis ton téléphone pendant que ton iPad envoie l'écran ambiance en AirPlay. L'écran ambiance ne montre aucun rôle secret ni contrôle, juste le feu de camp, la nuit/le jour, les morts annoncés, le vote et le vainqueur. Entre le code de ta partie sur l'écran ambiance.</p></section>
 </div>
+<h2>🎧 Playlist collaborative</h2>
+<section class="card" style="text-align:left">
+<p style="min-height:0">Les élèves scannent le QR code et proposent des titres. <b>Rien n'entre dans la liste sans ton accord</b> : tu acceptes ou refuses chaque titre, tu ajustes l'ordre, tu gères tout. Limite : <b>2 titres par minute</b> par élève, pensé pour une quarantaine de personnes en même temps. Pense à mettre l'interrupteur <b>Playlist</b> sur ON ci-dessus, puis démarre la session et projette le QR code.</p>
+<div style="text-align:center">
+<button id="plDemarrer" style="background:#ffbe3d;color:#161616">▶️ Démarrer la session</button>
+<button id="plArreter" style="display:none;background:#5a2030;color:#fff">⏹ Arrêter la session</button>
+<div id="plQrZone" style="display:none;margin-top:14px">
+<div id="plQr" style="display:flex;justify-content:center"></div>
+<div class="url" id="plLien"></div>
+<button id="plQrPlein">⛶ QR plein écran à projeter</button>
+</div>
+<p id="plEtat" style="color:#ffd98a;font-weight:700"></p>
+</div>
+<h3>⏳ En attente de ton accord (<span id="plNbAttente">0</span>)</h3>
+<div id="plAttente"></div>
+<div style="text-align:center">
+<button id="plToutAccepter">✅ Tout accepter</button>
+<button id="plToutRefuser">❌ Tout refuser</button>
+</div>
+<h3>🎵 La liste (<span id="plNbListe">0</span>)</h3>
+<div id="plListe"></div>
+<div style="text-align:center">
+<button id="plCopier">📋 Copier la liste</button>
+<button id="plVider">🗑️ Vider la liste</button>
+</div>
+<h3>👥 Élèves connectés (<span id="plNbEleves">0</span>)</h3>
+<div id="plEleves"></div>
+</section>
 </main><div id="pleinEcran" role="dialog" aria-label="QR code en plein écran"><h2 id="peTitre"></h2><div class="qrGrand" id="peQr"></div><div class="lien" id="peLien"></div><button onclick="fermerPleinEcran()">✕ Fermer (Échap)</button></div>
 <footer>Classe 209 — ton hub, lou. Les élèves n'ont pas ce lien : QR codes seulement.</footer>
 <script>
@@ -122,8 +155,9 @@ const LIENS209=[
  ["loup-garou","🐺 Loup-Garou","Entrées des joueurs"],
  ["dessine","🎨 Dessine","Lien du dessinateur"],
  ["gouter","📸 Goûter 209","Envois photos / vidéos"],
- ["capsule","⏳ Capsule","Dépôts dans le coffre"]];
-const etats209={};LIENS209.forEach(([k])=>etats209[k]=true);
+ ["capsule","⏳ Capsule","Dépôts dans le coffre"],
+ ["playlist","🎧 Playlist","Propositions de titres des élèves"]];
+const etats209={};LIENS209.forEach(([k])=>etats209[k]=k!=="playlist");
 const zone209=document.getElementById("onoff209");
 function rendreOnOff(){
   zone209.innerHTML=LIENS209.map(([k,nom,desc])=>`
@@ -149,5 +183,150 @@ function basculerLien209(cle,ouvert){
     clients209.push(c);
   }catch(e){}
 });
+</script>
+<script src="../vendor/qrcode.min.js"></script>
+<script>
+/* ===== Playlist collaborative 209 : modération par lou uniquement =====
+   Les élèves proposent depuis playlist.html (QR avec code de session).
+   Rien n'entre dans la liste sans accepter. Limite 2 titres/minute/élève,
+   appliquée ici côté lou, pas seulement sur le téléphone de l'élève. */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+const MAX_PAR_MINUTE=2, MAX_ATTENTE=200, MAX_ATTENTE_ELEVE=5;
+let etat={code:"",actif:false,attente:[],liste:[],bloques:[],eleves:{},envois:{}};
+try{const s=JSON.parse(localStorage.getItem("pl209-hub")||"null");if(s&&typeof s==="object")etat=Object.assign(etat,s)}catch(e){}
+const vus=new Set();
+let clients=[],topic="";
+function sauver(){try{localStorage.setItem("pl209-hub",JSON.stringify(etat))}catch(e){}}
+function lienEleve(){return location.origin+location.pathname.replace(/[^/]*$/,"")+"../classe-209-fdfabb/playlist.html?s="+etat.code}
+function publier(obj){if(!topic)return;const s=JSON.stringify(obj);
+  clients.forEach(c=>{try{if(c.connected)c.publish(topic,s)}catch(e){}})}
+function ligne(x,actions){
+  return '<div class="plLigne">'+(x.art?'<img src="'+esc(x.art)+'" alt="">':"")+
+   '<div class="plTxt"><b>'+esc(x.title)+'</b><span>'+esc(x.artist)+' · proposé par '+esc(x.name)+'</span></div>'+actions+"</div>";
+}
+function rendre(){
+  $("plNbAttente").textContent=etat.attente.length;
+  $("plNbListe").textContent=etat.liste.length;
+  const eleves=Object.entries(etat.eleves).filter(([,e])=>Date.now()-e.vu<90000);
+  $("plNbEleves").textContent=eleves.length;
+  $("plAttente").innerHTML=etat.attente.length?etat.attente.map((x,i)=>ligne(x,
+    '<button data-pl="ok" data-i="'+i+'" style="background:#14532d;color:#fff">✅ Accepter</button>'+
+    '<button data-pl="non" data-i="'+i+'" style="background:#5a2030;color:#fff">❌ Refuser</button>')).join("")
+    :'<p style="color:#c9d1ff">Aucun titre en attente.</p>';
+  $("plListe").innerHTML=etat.liste.length?etat.liste.map((x,i)=>ligne(x,
+    '<span class="plNum">'+(i+1)+'</span>'+
+    '<button data-pl="haut" data-i="'+i+'" aria-label="Monter">⬆️</button>'+
+    '<button data-pl="bas" data-i="'+i+'" aria-label="Descendre">⬇️</button>'+
+    '<a class="btn blue" target="_blank" rel="noopener" href="https://open.spotify.com/search/'+encodeURIComponent(x.title+" "+x.artist)+'">Spotify</a>'+
+    '<button data-pl="retirer" data-i="'+i+'" aria-label="Retirer">🗑️</button>')).join("")
+    :'<p style="color:#c9d1ff">La liste est vide : accepte des titres en attente.</p>';
+  $("plEleves").innerHTML=eleves.length?eleves.map(([id,e])=>
+    '<div class="plLigne"><div class="plTxt"><b>'+esc(e.name)+'</b><span>'+(etat.bloques.includes(id)?"🔒 bloqué":"connecté")+'</span></div>'+
+    (etat.bloques.includes(id)
+      ?'<button data-pl="debloquer" data-id="'+esc(id)+'">Débloquer</button>'
+      :'<button data-pl="bloquer" data-id="'+esc(id)+'" style="background:#5a2030;color:#fff">🔒 Bloquer</button>')+"</div>").join("")
+    :'<p style="color:#c9d1ff">Personne pour le moment.</p>';
+  $("plDemarrer").style.display=etat.actif?"none":"inline-block";
+  $("plArreter").style.display=etat.actif?"inline-block":"none";
+  $("plQrZone").style.display=etat.actif?"block":"none";
+  if(etat.actif){
+    $("plLien").textContent="Code de session : "+etat.code;
+    const z=$("plQr");
+    if(z.dataset.code!==etat.code){z.dataset.code=etat.code;z.innerHTML="";
+      try{new QRCode(z,{text:lienEleve(),width:280,height:280,correctLevel:QRCode.CorrectLevel.M})}catch(e){z.textContent=lienEleve()}}
+  }
+  sauver();
+}
+function decision(x,accepte){
+  publier({type:"decision",to:x.guestId,msgId:x.msgId,accepte:accepte,
+    text:accepte?"✅ accepté par lou, dans la liste !":"❌ refusé par lou"});
+}
+function accepter(i){const x=etat.attente.splice(i,1)[0];if(!x)return;etat.liste.push(x);decision(x,true);rendre()}
+function refuser(i){const x=etat.attente.splice(i,1)[0];if(!x)return;decision(x,false);rendre()}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-pl]");if(!b)return;
+  const i=+b.dataset.i,act=b.dataset.pl;
+  if(act==="ok")accepter(i);
+  else if(act==="non")refuser(i);
+  else if(act==="haut"&&i>0){[etat.liste[i-1],etat.liste[i]]=[etat.liste[i],etat.liste[i-1]];rendre()}
+  else if(act==="bas"&&i<etat.liste.length-1){[etat.liste[i+1],etat.liste[i]]=[etat.liste[i],etat.liste[i+1]];rendre()}
+  else if(act==="retirer"){etat.liste.splice(i,1);rendre()}
+  else if(act==="bloquer"){const id=b.dataset.id;
+    if(!etat.bloques.includes(id))etat.bloques.push(id);
+    etat.attente=etat.attente.filter(x=>x.guestId!==id);
+    publier({type:"blocked",to:id});rendre()}
+  else if(act==="debloquer"){etat.bloques=etat.bloques.filter(x=>x!==b.dataset.id);rendre()}
+});
+$("plToutAccepter").onclick=()=>{while(etat.attente.length){const x=etat.attente.shift();etat.liste.push(x);decision(x,true)}rendre()};
+$("plToutRefuser").onclick=()=>{while(etat.attente.length)decision(etat.attente.shift(),false);rendre()};
+$("plVider").onclick=()=>{if(confirm("Vider toute la liste acceptée ?")){etat.liste=[];rendre()}};
+$("plCopier").onclick=async()=>{
+  const txt=etat.liste.map((x,i)=>(i+1)+". "+x.title+" — "+x.artist).join("\n");
+  try{await navigator.clipboard.writeText(txt);$("plEtat").textContent="📋 Liste copiée ("+etat.liste.length+" titres)."}
+  catch(e){$("plEtat").textContent=txt||"Liste vide."}};
+$("plQrPlein").onclick=()=>{
+  const svg=$("plQr").querySelector("svg,img,canvas,table");
+  if(svg&&typeof ouvrirPleinEcran==="function"&&svg.tagName==="svg")ouvrirPleinEcran("🎧 Playlist collaborative",lienEleve(),svg);
+  else if(document.documentElement.requestFullscreen)$("plQrZone").requestFullscreen().catch(()=>{});
+};
+function recevoir(m){
+  if(!etat.actif||!m||typeof m!=="object")return;
+  const guestId=String(m.guestId||"").slice(0,40);if(!guestId)return;
+  const name=String(m.name||"Élève").slice(0,24);
+  etat.eleves[guestId]={name:name,vu:Date.now()};
+  if(m.type==="hello"||m.type==="ping"){rendre();return}
+  if(m.type!=="add")return;
+  const msgId=String(m.msgId||"").slice(0,60);if(!msgId)return;
+  if(vus.has(msgId))return;vus.add(msgId);
+  const ack=(ok,pending,text)=>publier({type:"ack",to:guestId,msgId:msgId,ok:ok,pending:!!pending,text:text});
+  if(etat.bloques.includes(guestId)){ack(false,false,"🔒 Tu es bloqué pour cette session.");return}
+  const maintenant=Date.now();
+  const hist=(etat.envois[guestId]||[]).filter(t=>maintenant-t<60000);
+  etat.envois[guestId]=hist;
+  if(hist.length>=MAX_PAR_MINUTE){
+    ack(false,false,"⏳ Pas plus de 2 titres par minute : réessaie dans "+Math.ceil((60000-(maintenant-hist[0]))/1000)+" s.");rendre();return}
+  if(etat.attente.filter(x=>x.guestId===guestId).length>=MAX_ATTENTE_ELEVE){
+    ack(false,false,"Tu as déjà "+MAX_ATTENTE_ELEVE+" titres en attente, laisse passer les autres.");rendre();return}
+  if(etat.attente.length>=MAX_ATTENTE){ack(false,false,"Beaucoup de demandes en même temps, réessaie dans quelques secondes.");return}
+  const title=String(m.title||"").slice(0,120),artist=String(m.artist||"").slice(0,120);
+  if(!title){ack(false,false,"Titre illisible, réessaie.");return}
+  if(etat.attente.concat(etat.liste).some(x=>x.title.toLowerCase()===title.toLowerCase()&&x.artist.toLowerCase()===artist.toLowerCase())){
+    ack(false,false,"Ce titre est déjà dans la liste ou en attente.");rendre();return}
+  hist.push(maintenant);
+  etat.attente.push({title:title,artist:artist,art:String(m.art||"").slice(0,300),name:name,guestId:guestId,msgId:msgId,quand:maintenant});
+  ack(true,true,"⏳ envoyé, en attente de lou");
+  rendre();
+}
+function connecter(){
+  topic="evenements209/playlist/"+etat.code;
+  clients.forEach(c=>{try{c.end(true)}catch(e){}});clients=[];
+  BROKERS.forEach((url,i)=>{
+    try{
+      const c=mqtt.connect(url,{clientId:"pl209-lou-"+etat.code+"-"+i,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
+      c.on("connect",()=>{c.subscribe(topic);
+        $("plEtat").textContent="🟢 Session ouverte, code "+etat.code+". Projette le QR code, les propositions arrivent ici.";});
+      c.on("message",(t,p)=>{try{recevoir(JSON.parse(p.toString()))}catch(e){}});
+      clients.push(c);
+    }catch(e){}
+  });
+}
+$("plDemarrer").onclick=()=>{
+  const a="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  etat.code=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>a[b%a.length]).join("");
+  etat.actif=true;vus.clear();rendre();connecter();
+};
+$("plArreter").onclick=()=>{
+  etat.actif=false;clients.forEach(c=>{try{c.end(true)}catch(e){}});clients=[];
+  $("plEtat").textContent="⏹ Session arrêtée. La liste acceptée reste ci-dessous.";
+  rendre();
+};
+rendre();
+if(etat.actif&&etat.code)connecter();
+setInterval(rendre,30000);
+})();
 </script>
 </body></html>
