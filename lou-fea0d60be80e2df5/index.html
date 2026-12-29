@@ -324,9 +324,12 @@ $("plArreter").onclick=()=>{
   $("plEtat").textContent="⏹ Session arrêtée. La liste acceptée reste ci-dessous.";
   rendre();
 };
+/* Optionnel : aucune session ne redémarre toute seule. Si une session
+   était active, lou la relance lui-même avec le bouton ci-dessous. */
+if(etat.actif){etat.actif=false;
+  $("plEtat").textContent="Session précédente en pause : touche « Démarrer la session » pour en ouvrir une nouvelle. Ta liste acceptée est conservée.";}
 rendre();
-if(etat.actif&&etat.code)connecter();
-setInterval(rendre,30000);
+setInterval(()=>{if(etat.actif)rendre()},30000);
 })();
 </script>
 </body></html>
