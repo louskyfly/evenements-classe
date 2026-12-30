@@ -118,9 +118,11 @@ footer{text-align:center;color:#8d96b8;padding:30px}
 <h3>🎵 La liste (<span id="plNbListe">0</span>)</h3>
 <div id="plListe"></div>
 <div style="text-align:center">
+<button id="plToutLancer" style="background:#1db954;color:#06130a;font-weight:900">▶️ Tout lancer dans mon app</button>
 <button id="plCopier">📋 Copier la liste</button>
 <button id="plVider">🗑️ Vider la liste</button>
 </div>
+<p style="color:#c9d1ff">« Lancer dans mon app » ouvre ton Lecteur Musique avec le titre, ou toute la liste acceptée dans l'ordre, déjà dans ta file. Rien ne joue tout seul : tu touches Lancer dans ton app quand tu es prêt.</p>
 <h3>👥 Élèves connectés (<span id="plNbEleves">0</span>)</h3>
 <div id="plEleves"></div>
 </section>
@@ -202,6 +204,16 @@ const vus=new Set();
 let clients=[],topic="";
 function sauver(){try{localStorage.setItem("pl209-hub",JSON.stringify(etat))}catch(e){}}
 function lienEleve(){return location.origin+location.pathname.replace(/[^/]*$/,"")+"../classe-209-fdfabb/playlist.html?s="+etat.code}
+/* Lien d'import vers le Lecteur Musique de lou : les titres acceptés
+   (titre + artiste, le lecteur les résout sur Spotify) encodés en
+   base64url dans l'URL. Le lecteur remplit sa file dans l'ordre et
+   ne lance rien sans que lou touche Lancer. */
+function lienApp(titres){
+  const brut=JSON.stringify(titres.map(x=>[x.title,x.artist]));
+  const b64=btoa(String.fromCharCode(...new TextEncoder().encode(brut)))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return "https://louskyfly.github.io/lecteur-musique/?import=209&tracks="+b64;
+}
 function publier(obj){if(!topic)return;const s=JSON.stringify(obj);
   clients.forEach(c=>{try{if(c.connected)c.publish(topic,s)}catch(e){}})}
 function ligne(x,actions){
@@ -221,6 +233,7 @@ function rendre(){
     '<span class="plNum">'+(i+1)+'</span>'+
     '<button data-pl="haut" data-i="'+i+'" aria-label="Monter">⬆️</button>'+
     '<button data-pl="bas" data-i="'+i+'" aria-label="Descendre">⬇️</button>'+
+    '<a class="btn" target="_blank" rel="noopener" style="background:#1db954;color:#06130a;font-weight:900" href="'+lienApp([x])+'">▶️ Lancer dans mon app</a>'+
     '<a class="btn blue" target="_blank" rel="noopener" href="https://open.spotify.com/search/'+encodeURIComponent(x.title+" "+x.artist)+'">Spotify</a>'+
     '<button data-pl="retirer" data-i="'+i+'" aria-label="Retirer">🗑️</button>')).join("")
     :'<p style="color:#c9d1ff">La liste est vide : accepte des titres en attente.</p>';
@@ -230,6 +243,7 @@ function rendre(){
       ?'<button data-pl="debloquer" data-id="'+esc(id)+'">Débloquer</button>'
       :'<button data-pl="bloquer" data-id="'+esc(id)+'" style="background:#5a2030;color:#fff">🔒 Bloquer</button>')+"</div>").join("")
     :'<p style="color:#c9d1ff">Personne pour le moment.</p>';
+  $("plToutLancer").disabled=!etat.liste.length;
   $("plDemarrer").style.display=etat.actif?"none":"inline-block";
   $("plArreter").style.display=etat.actif?"inline-block":"none";
   $("plQrZone").style.display=etat.actif?"block":"none";
@@ -263,6 +277,11 @@ document.addEventListener("click",e=>{
 });
 $("plToutAccepter").onclick=()=>{while(etat.attente.length){const x=etat.attente.shift();etat.liste.push(x);decision(x,true)}rendre()};
 $("plToutRefuser").onclick=()=>{while(etat.attente.length)decision(etat.attente.shift(),false);rendre()};
+$("plToutLancer").onclick=()=>{
+  if(!etat.liste.length){$("plEtat").textContent="La liste est vide : accepte des titres en attente d'abord.";return}
+  window.open(lienApp(etat.liste),"_blank","noopener");
+  $("plEtat").textContent="▶️ "+etat.liste.length+" titre(s) envoyés dans ton app, dans l'ordre. Touche Lancer là-bas quand tu es prêt.";
+};
 $("plVider").onclick=()=>{if(confirm("Vider toute la liste acceptée ?")){etat.liste=[];rendre()}};
 $("plCopier").onclick=async()=>{
   const txt=etat.liste.map((x,i)=>(i+1)+". "+x.title+" — "+x.artist).join("\n");
