@@ -98,7 +98,16 @@ footer{text-align:center;color:#8d96b8;padding:30px}
 </div>
 <h2>🎧 Playlist collaborative</h2>
 <section class="card" style="text-align:left">
-<p style="min-height:0">Les élèves scannent le QR code et proposent des titres. <b>Rien n'entre dans la liste sans ton accord</b> : tu acceptes ou refuses chaque titre, tu ajustes l'ordre, tu gères tout. Limite : <b>2 titres par minute</b> par élève, pensé pour une quarantaine de personnes en même temps. Pense à mettre l'interrupteur <b>Playlist</b> sur ON ci-dessus, puis démarre la session et projette le QR code.</p>
+<p style="min-height:0">Les élèves scannent le QR code et proposent des titres. <b>Rien n'entre dans la liste sans ton accord</b> : tu acceptes ou refuses chaque titre, tu ajustes l'ordre, tu gères tout. Dès que tu <b>acceptes</b>, le titre part <b>tout seul dans la file de ton Lecteur Musique</b> déjà connecté, sans bouton envoyer et sans reconnexion. Limite : <b>2 titres par minute</b> par élève, pensé pour une quarantaine de personnes en même temps. Pense à mettre l'interrupteur <b>Playlist</b> sur ON ci-dessus, puis démarre la session et projette le QR code.</p>
+<div style="background:rgba(29,185,84,.12);border:1px solid rgba(29,185,84,.45);border-radius:14px;padding:12px;margin:10px 0">
+<b>🔗 Liaison avec ton Lecteur Musique</b>
+<p style="min-height:0;color:#c9d1ff">Une seule fois : ouvre ton lecteur, Réglages, « Pont Événements 209 », copie le code et colle-le ici. Ensuite, chaque titre accepté arrive automatiquement dans ta file. Ne projette jamais ce code, les élèves n'en ont pas besoin.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<input id="plLiaison" placeholder="Code de liaison du lecteur" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:180px;padding:10px;border-radius:10px;border:1px solid #3a4470;background:#10142e;color:#fff;font-size:16px;letter-spacing:2px;text-transform:uppercase">
+<button id="plLier" style="background:#1db954;color:#06130a;font-weight:900">Lier mon lecteur</button>
+</div>
+<p id="plPontEtat" style="min-height:0;font-weight:700;color:#ffd98a"></p>
+</div>
 <div style="text-align:center">
 <button id="plDemarrer" style="background:#ffbe3d;color:#161616">▶️ Démarrer la session</button>
 <button id="plArreter" style="display:none;background:#5a2030;color:#fff">⏹ Arrêter la session</button>
@@ -118,11 +127,11 @@ footer{text-align:center;color:#8d96b8;padding:30px}
 <h3>🎵 La liste (<span id="plNbListe">0</span>)</h3>
 <div id="plListe"></div>
 <div style="text-align:center">
-<button id="plToutLancer" style="background:#1db954;color:#06130a;font-weight:900">▶️ Tout lancer dans mon app</button>
+<button id="plToutLancer">🛟 Secours : ouvrir le lecteur avec la liste</button>
 <button id="plCopier">📋 Copier la liste</button>
 <button id="plVider">🗑️ Vider la liste</button>
 </div>
-<p style="color:#c9d1ff">« Lancer dans mon app » ouvre ton Lecteur Musique avec le titre, ou toute la liste acceptée dans l'ordre, déjà dans ta file. Rien ne joue tout seul : tu touches Lancer dans ton app quand tu es prêt.</p>
+<p style="color:#c9d1ff">Normalement tu n'as rien à envoyer : accepter suffit, le titre entre tout seul dans la file de ton lecteur, avec l'état affiché sur chaque ligne. Le bouton secours n'existe que si le pont ne répond pas ; il ouvre le lecteur dans le navigateur, avec reconnexion possible, donc évite-le en classe.</p>
 <h3>👥 Élèves connectés (<span id="plNbEleves">0</span>)</h3>
 <div id="plEleves"></div>
 </section>
@@ -198,7 +207,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 const MAX_PAR_MINUTE=2, MAX_ATTENTE=200, MAX_ATTENTE_ELEVE=5;
-let etat={code:"",actif:false,attente:[],liste:[],bloques:[],eleves:{},envois:{}};
+let etat={code:"",actif:false,attente:[],liste:[],bloques:[],eleves:{},envois:{},liaison:"",seqPont:0};
 try{const s=JSON.parse(localStorage.getItem("pl209-hub")||"null");if(s&&typeof s==="object")etat=Object.assign(etat,s)}catch(e){}
 const vus=new Set();
 let clients=[],topic="";
@@ -216,6 +225,71 @@ function lienApp(titres){
 }
 function publier(obj){if(!topic)return;const s=JSON.stringify(obj);
   clients.forEach(c=>{try{if(c.connected)c.publish(topic,s)}catch(e){}})}
+/* ===== Pont automatique vers le Lecteur Musique de lou =====
+   Canal personnel (code de liaison collé une fois, jamais projeté).
+   Chaque titre accepté est publié en message retenu : si le lecteur
+   est fermé, il attend sur le relais et entre dans la file à
+   l'ouverture, dans l'ordre d'approbation (seq), sans doublon.
+   Le lecteur accuse réception, l'état s'affiche sur chaque ligne. */
+let pontClients=[],pontPresence=null;
+const pontBase=()=>"lou-pont209/v1/"+etat.liaison;
+function pontPublier(suffixe,obj,retenu){
+  if(!etat.liaison)return;
+  const s=obj==null?"":JSON.stringify(obj);
+  pontClients.forEach(c=>{try{c.publish(pontBase()+"/"+suffixe,s,{qos:1,retain:!!retenu})}catch(e){}});
+}
+function pontId(x){return x.pontId||(x.pontId="p"+Date.now().toString(36)+Math.random().toString(36).slice(2,8))}
+function pontEnvoyer(x){
+  if(!etat.liaison){x.pont="sans-liaison";return}
+  if(x.pont==="envoye")return;
+  x.seqPont=x.seqPont||++etat.seqPont;
+  x.pont="attente";
+  pontPublier("t/"+pontId(x),{title:x.title,artist:x.artist,seq:x.seqPont,at:Date.now()},true);
+}
+function pontRetirer(x){
+  if(x.pontId&&x.pont!=="envoye")pontPublier("t/"+x.pontId,null,true);
+}
+function pontConnecter(){
+  pontClients.forEach(c=>{try{c.end(true)}catch(e){}});pontClients=[];pontPresence=null;
+  if(!etat.liaison){rendrePont();return}
+  BROKERS.forEach((url,i)=>{
+    try{
+      const c=mqtt.connect(url,{clientId:"hub209-pont-"+Math.random().toString(36).slice(2,9)+"-"+i,keepalive:30,reconnectPeriod:3000,connectTimeout:8000});
+      c.on("connect",()=>{
+        c.subscribe(pontBase()+"/presence",{qos:1});
+        c.subscribe(pontBase()+"/ack/+",{qos:1});
+        /* Renvoyer ce qui attend encore : le message retenu fait foi,
+           le lecteur déduplique par identifiant. */
+        etat.liste.forEach(x=>{if(x.pont!=="envoye")pontEnvoyer(x)});
+        rendrePont();
+      });
+      c.on("message",(t,p)=>{
+        const brut=p.toString();if(!brut)return;
+        let m;try{m=JSON.parse(brut)}catch(e){return}
+        if(t.endsWith("/presence")){pontPresence=m;rendrePont();return}
+        const id=t.split("/ack/")[1];if(!id)return;
+        const x=etat.liste.find(y=>y.pontId===id);if(!x)return;
+        x.pont=m.ok?"envoye":"probleme";
+        x.pontTexte=String(m.text||"").slice(0,80);
+        pontPublier("ack/"+id,null,true); /* accusé lu, on nettoie le relais */
+        rendre();
+      });
+      pontClients.push(c);
+    }catch(e){}
+  });
+  rendrePont();
+}
+function rendrePont(){
+  const z=$("plPontEtat");if(!z)return;
+  const inp=$("plLiaison");
+  if(inp&&document.activeElement!==inp)inp.value=etat.liaison||"";
+  if(!etat.liaison){z.textContent="⚠️ Pas encore lié : colle le code de ton lecteur ci-dessus, sinon les titres acceptés resteront ici.";return}
+  const enAttente=etat.liste.filter(x=>x.pont==="attente"||x.pont==="sans-liaison").length;
+  if(pontPresence&&pontPresence.online)
+    z.textContent="🟢 Ton lecteur est ouvert et lié : les titres acceptés arrivent tout seuls dans ta file."+(enAttente?" "+enAttente+" en cours d'envoi…":"");
+  else
+    z.textContent="🟠 Lecteur fermé ou pas encore vu : les titres acceptés attendront et entreront dans ta file à l'ouverture du lecteur."+(enAttente?" "+enAttente+" en attente.":"");
+}
 function ligne(x,actions){
   return '<div class="plLigne">'+(x.art?'<img src="'+esc(x.art)+'" alt="">':"")+
    '<div class="plTxt"><b>'+esc(x.title)+'</b><span>'+esc(x.artist)+' · proposé par '+esc(x.name)+'</span></div>'+actions+"</div>";
@@ -229,13 +303,17 @@ function rendre(){
     '<button data-pl="ok" data-i="'+i+'" style="background:#14532d;color:#fff">✅ Accepter</button>'+
     '<button data-pl="non" data-i="'+i+'" style="background:#5a2030;color:#fff">❌ Refuser</button>')).join("")
     :'<p style="color:#c9d1ff">Aucun titre en attente.</p>';
-  $("plListe").innerHTML=etat.liste.length?etat.liste.map((x,i)=>ligne(x,
+  $("plListe").innerHTML=etat.liste.length?etat.liste.map((x,i)=>{
+    const st=x.pont==="envoye"?'✅ envoyé dans ton app'
+      :x.pont==="probleme"?'⚠️ '+(x.pontTexte||"problème dans ton app")
+      :x.pont==="sans-liaison"?'⚠️ en attente, lie ton lecteur ci-dessus'
+      :'⏳ en attente, ouvre ton lecteur';
+    return ligne({title:x.title,artist:x.artist+" · "+st,art:x.art,name:x.name},
     '<span class="plNum">'+(i+1)+'</span>'+
     '<button data-pl="haut" data-i="'+i+'" aria-label="Monter">⬆️</button>'+
     '<button data-pl="bas" data-i="'+i+'" aria-label="Descendre">⬇️</button>'+
-    '<a class="btn" target="_blank" rel="noopener" style="background:#1db954;color:#06130a;font-weight:900" href="'+lienApp([x])+'">▶️ Lancer dans mon app</a>'+
     '<a class="btn blue" target="_blank" rel="noopener" href="https://open.spotify.com/search/'+encodeURIComponent(x.title+" "+x.artist)+'">Spotify</a>'+
-    '<button data-pl="retirer" data-i="'+i+'" aria-label="Retirer">🗑️</button>')).join("")
+    '<button data-pl="retirer" data-i="'+i+'" aria-label="Retirer">🗑️</button>')}).join("")
     :'<p style="color:#c9d1ff">La liste est vide : accepte des titres en attente.</p>';
   $("plEleves").innerHTML=eleves.length?eleves.map(([id,e])=>
     '<div class="plLigne"><div class="plTxt"><b>'+esc(e.name)+'</b><span>'+(etat.bloques.includes(id)?"🔒 bloqué":"connecté")+'</span></div>'+
@@ -244,6 +322,7 @@ function rendre(){
       :'<button data-pl="bloquer" data-id="'+esc(id)+'" style="background:#5a2030;color:#fff">🔒 Bloquer</button>')+"</div>").join("")
     :'<p style="color:#c9d1ff">Personne pour le moment.</p>';
   $("plToutLancer").disabled=!etat.liste.length;
+  rendrePont();
   $("plDemarrer").style.display=etat.actif?"none":"inline-block";
   $("plArreter").style.display=etat.actif?"inline-block":"none";
   $("plQrZone").style.display=etat.actif?"block":"none";
@@ -259,7 +338,7 @@ function decision(x,accepte){
   publier({type:"decision",to:x.guestId,msgId:x.msgId,accepte:accepte,
     text:accepte?"✅ accepté par lou, dans la liste !":"❌ refusé par lou"});
 }
-function accepter(i){const x=etat.attente.splice(i,1)[0];if(!x)return;etat.liste.push(x);decision(x,true);rendre()}
+function accepter(i){const x=etat.attente.splice(i,1)[0];if(!x)return;etat.liste.push(x);decision(x,true);pontEnvoyer(x);rendre()}
 function refuser(i){const x=etat.attente.splice(i,1)[0];if(!x)return;decision(x,false);rendre()}
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-pl]");if(!b)return;
@@ -268,21 +347,21 @@ document.addEventListener("click",e=>{
   else if(act==="non")refuser(i);
   else if(act==="haut"&&i>0){[etat.liste[i-1],etat.liste[i]]=[etat.liste[i],etat.liste[i-1]];rendre()}
   else if(act==="bas"&&i<etat.liste.length-1){[etat.liste[i+1],etat.liste[i]]=[etat.liste[i],etat.liste[i+1]];rendre()}
-  else if(act==="retirer"){etat.liste.splice(i,1);rendre()}
+  else if(act==="retirer"){const x=etat.liste.splice(i,1)[0];if(x)pontRetirer(x);rendre()}
   else if(act==="bloquer"){const id=b.dataset.id;
     if(!etat.bloques.includes(id))etat.bloques.push(id);
     etat.attente=etat.attente.filter(x=>x.guestId!==id);
     publier({type:"blocked",to:id});rendre()}
   else if(act==="debloquer"){etat.bloques=etat.bloques.filter(x=>x!==b.dataset.id);rendre()}
 });
-$("plToutAccepter").onclick=()=>{while(etat.attente.length){const x=etat.attente.shift();etat.liste.push(x);decision(x,true)}rendre()};
+$("plToutAccepter").onclick=()=>{while(etat.attente.length){const x=etat.attente.shift();etat.liste.push(x);decision(x,true);pontEnvoyer(x)}rendre()};
 $("plToutRefuser").onclick=()=>{while(etat.attente.length)decision(etat.attente.shift(),false);rendre()};
 $("plToutLancer").onclick=()=>{
   if(!etat.liste.length){$("plEtat").textContent="La liste est vide : accepte des titres en attente d'abord.";return}
   window.open(lienApp(etat.liste),"_blank","noopener");
-  $("plEtat").textContent="▶️ "+etat.liste.length+" titre(s) envoyés dans ton app, dans l'ordre. Touche Lancer là-bas quand tu es prêt.";
+  $("plEtat").textContent="🛟 Secours ouvert dans le navigateur. En temps normal, accepter suffit : le pont envoie tout seul dans ton lecteur déjà connecté.";
 };
-$("plVider").onclick=()=>{if(confirm("Vider toute la liste acceptée ?")){etat.liste=[];rendre()}};
+$("plVider").onclick=()=>{if(confirm("Vider toute la liste acceptée ? Les titres déjà envoyés restent dans la file de ton lecteur.")){etat.liste.forEach(pontRetirer);etat.liste=[];rendre()}};
 $("plCopier").onclick=async()=>{
   const txt=etat.liste.map((x,i)=>(i+1)+". "+x.title+" — "+x.artist).join("\n");
   try{await navigator.clipboard.writeText(txt);$("plEtat").textContent="📋 Liste copiée ("+etat.liste.length+" titres)."}
@@ -343,6 +422,15 @@ $("plArreter").onclick=()=>{
   $("plEtat").textContent="⏹ Session arrêtée. La liste acceptée reste ci-dessous.";
   rendre();
 };
+$("plLier").onclick=()=>{
+  const code=String($("plLiaison").value||"").trim().toUpperCase();
+  if(!/^[A-Z2-9]{8}$/.test(code)){
+    $("plPontEtat").textContent="⚠️ Code illisible : il fait 8 caractères, dans Réglages de ton lecteur, « Pont Événements 209 ».";return}
+  etat.liaison=code;sauver();pontConnecter();
+  etat.liste.forEach(x=>{if(x.pont!=="envoye")pontEnvoyer(x)});
+  rendre();
+};
+pontConnecter();
 /* Optionnel : aucune session ne redémarre toute seule. Si une session
    était active, lou la relance lui-même avec le bouton ci-dessous. */
 if(etat.actif){etat.actif=false;
